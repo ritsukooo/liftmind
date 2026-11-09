@@ -1,0 +1,28 @@
+# ---- 로컬 전용: Claude Code, 편집기, OS ----
+CLAUDE.md
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- 가상환경, 비밀 정보 ----
+.venv/
+venv/
+.env
+.env.*
+
+# ---- 캐시 ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ---- 재생성 가능한 산출물 ----
+# Pi 배포 묶음: scripts/export_pi_model.py 로 재생성
+dist/
+# Pi 검사 실행 결과 (기기별 로컬 보고서)
+pi_report.json
+# 학생 MLP 교사 라벨 데이터 (약 51MB): scripts/mlp_data.py 로 동일하게 재생성
+results/mlp/data_*.jsonl
+*.log
