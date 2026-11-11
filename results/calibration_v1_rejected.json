@@ -1,0 +1,212 @@
+{
+ "procedure": "수송능력 보정 (보정 전용 시드 70000-70049만 사용).\n\n절차 (실행 전 고정):\n  1. 포화 측정: 패턴별로 과부하 도착률 OVERLOAD(승객/분) x 보정 시드 SAT_SEEDS에서\n     ETA(w=1.0)를 돌려 측정 구간(5~35분)에 하차 완료된 승객 수 / 30분 = 처리량.\n     수송능력 C[패턴] = 모든 과부하 실행 처리량의 평균.\n     정체 확인: 과부하율별 평균 처리량의 (최대/최소)가 1.05 이하이면 plateau_ok.\n  2. 교통량 표: rate(패턴, rho) = round(rho x C[패턴], 2) 승객/분 (학습 3개 + 미학습 2개).\n  3. 안정성 확인: STAB_SEEDS에서 20셀 x ETA(w=1.0) 실행, 미하차 승객 수 보고.\n결과는 results/calibration.json에 한 번만 기록하며, 이미 있으면 덮어쓰지 않는다.",
+ "policy": "ETA(w=1.0)",
+ "overload_per_min": [
+  30.0,
+  45.0,
+  60.0
+ ],
+ "sat_seeds": [
+  70000,
+  70009
+ ],
+ "stab_seeds": [
+  70020,
+  70029
+ ],
+ "capacity_per_min": {
+  "up_peak": 14.714,
+  "down_peak": 18.881,
+  "lunch": 19.167,
+  "general": 21.964
+ },
+ "throughput_by_overload": {
+  "up_peak": {
+   "30": 12.557,
+   "45": 14.63,
+   "60": 16.957
+  },
+  "down_peak": {
+   "30": 17.723,
+   "45": 18.92,
+   "60": 20.0
+  },
+  "lunch": {
+   "30": 18.547,
+   "45": 19.18,
+   "60": 19.773
+  },
+  "general": {
+   "30": 20.757,
+   "45": 22.417,
+   "60": 22.72
+  }
+ },
+ "plateau_ok": {
+  "up_peak": false,
+  "down_peak": false,
+  "lunch": false,
+  "general": false
+ },
+ "rate_per_min": {
+  "up_peak": {
+   "0.3": 4.41,
+   "0.4": 5.89,
+   "0.6": 8.83,
+   "0.8": 11.77,
+   "0.95": 13.98
+  },
+  "down_peak": {
+   "0.3": 5.66,
+   "0.4": 7.55,
+   "0.6": 11.33,
+   "0.8": 15.1,
+   "0.95": 17.94
+  },
+  "lunch": {
+   "0.3": 5.75,
+   "0.4": 7.67,
+   "0.6": 11.5,
+   "0.8": 15.33,
+   "0.95": 18.21
+  },
+  "general": {
+   "0.3": 6.59,
+   "0.4": 8.79,
+   "0.6": 13.18,
+   "0.8": 17.57,
+   "0.95": 20.87
+  }
+ },
+ "stability": {
+  "up_peak": {
+   "0.3": {
+    "unfinished": 0,
+    "mean_wait": 9.51,
+    "p95_wait": 21.78,
+    "little_ratio": 0.999
+   },
+   "0.4": {
+    "unfinished": 0,
+    "mean_wait": 9.85,
+    "p95_wait": 22.92,
+    "little_ratio": 1.0
+   },
+   "0.6": {
+    "unfinished": 0,
+    "mean_wait": 24.63,
+    "p95_wait": 73.2,
+    "little_ratio": 0.99
+   },
+   "0.8": {
+    "unfinished": 3,
+    "mean_wait": 230.01,
+    "p95_wait": 467.92,
+    "little_ratio": 0.831
+   },
+   "0.95": {
+    "unfinished": 199,
+    "mean_wait": 420.05,
+    "p95_wait": 876.56,
+    "little_ratio": 0.746
+   }
+  },
+  "down_peak": {
+   "0.3": {
+    "unfinished": 0,
+    "mean_wait": 14.13,
+    "p95_wait": 34.77,
+    "little_ratio": 1.003
+   },
+   "0.4": {
+    "unfinished": 0,
+    "mean_wait": 14.92,
+    "p95_wait": 37.44,
+    "little_ratio": 1.002
+   },
+   "0.6": {
+    "unfinished": 0,
+    "mean_wait": 23.09,
+    "p95_wait": 56.77,
+    "little_ratio": 1.001
+   },
+   "0.8": {
+    "unfinished": 0,
+    "mean_wait": 47.33,
+    "p95_wait": 150.02,
+    "little_ratio": 1.001
+   },
+   "0.95": {
+    "unfinished": 0,
+    "mean_wait": 155.08,
+    "p95_wait": 737.42,
+    "little_ratio": 0.946
+   }
+  },
+  "lunch": {
+   "0.3": {
+    "unfinished": 0,
+    "mean_wait": 11.52,
+    "p95_wait": 31.27,
+    "little_ratio": 0.998
+   },
+   "0.4": {
+    "unfinished": 0,
+    "mean_wait": 15.37,
+    "p95_wait": 42.67,
+    "little_ratio": 1.002
+   },
+   "0.6": {
+    "unfinished": 0,
+    "mean_wait": 23.17,
+    "p95_wait": 61.63,
+    "little_ratio": 1.005
+   },
+   "0.8": {
+    "unfinished": 0,
+    "mean_wait": 117.9,
+    "p95_wait": 344.13,
+    "little_ratio": 0.905
+   },
+   "0.95": {
+    "unfinished": 1,
+    "mean_wait": 227.09,
+    "p95_wait": 653.27,
+    "little_ratio": 0.785
+   }
+  },
+  "general": {
+   "0.3": {
+    "unfinished": 0,
+    "mean_wait": 14.83,
+    "p95_wait": 38.7,
+    "little_ratio": 1.0
+   },
+   "0.4": {
+    "unfinished": 0,
+    "mean_wait": 19.46,
+    "p95_wait": 49.96,
+    "little_ratio": 0.995
+   },
+   "0.6": {
+    "unfinished": 0,
+    "mean_wait": 36.18,
+    "p95_wait": 89.55,
+    "little_ratio": 1.0
+   },
+   "0.8": {
+    "unfinished": 0,
+    "mean_wait": 116.22,
+    "p95_wait": 363.37,
+    "little_ratio": 0.934
+   },
+   "0.95": {
+    "unfinished": 15,
+    "mean_wait": 258.56,
+    "p95_wait": 785.19,
+    "little_ratio": 0.792
+   }
+  }
+ },
+ "wall_s": 192.2
+}
