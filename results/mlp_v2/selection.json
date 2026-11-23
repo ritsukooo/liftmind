@@ -1,0 +1,49 @@
+{
+ "n_train": 43616,
+ "n_val": 10913,
+ "variants": {
+  "a": {
+   "train_s": 10.041275199968368,
+   "val_imitation": {
+    "acc": 0.8505452212957024,
+    "acc_override": 0.5566388115134633,
+    "acc_non_override": 0.9228222399817331,
+    "always_eta_acc": 0.8026207275726198,
+    "override_frac": 0.19737927242738018,
+    "student_agrees_eta": 0.8281865664803445
+   },
+   "path": "results/mlp_v2/student_a.json",
+   "val_sim": {
+    "mean_wait": 13.992451246483679,
+    "eta": 15.09018928866354,
+    "improvement": 0.07274514727290626
+   }
+  },
+  "b": {
+   "train_s": 20.271707399981096,
+   "val_imitation": {
+    "acc": 0.8521946302574911,
+    "acc_override": 0.5663881151346333,
+    "acc_non_override": 0.922479735129581,
+    "always_eta_acc": 0.8026207275726198,
+    "override_frac": 0.19737927242738018,
+    "student_agrees_eta": 0.8259873545312929
+   },
+   "path": "results/mlp_v2/student_b.json",
+   "val_sim": {
+    "mean_wait": 13.856194246674374,
+    "eta": 15.09018928866354,
+    "improvement": 0.08177465626068725
+   }
+  }
+ },
+ "v1_val2_imitation": {
+  "acc": 0.8422065426555484,
+  "acc_override": 0.4767873723305478,
+  "acc_non_override": 0.9320698709898391,
+  "always_eta_acc": 0.8026207275726198,
+  "override_frac": 0.19737927242738018,
+  "student_agrees_eta": 0.8513699257765968
+ },
+ "selected": "b"
+}

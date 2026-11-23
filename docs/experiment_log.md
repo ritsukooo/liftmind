@@ -516,3 +516,11 @@ ETA의 w 선택은 아직 진행하지 않음 (사용자 검토 대기).
 - 선택이 1건만 달라진 셀(일반 0.6)에서도 −0.63%가 나와, 셀 단위 차이에는 이후 운행의 연쇄 변화가 크게 섞여 있다.
 - 패턴별 CI(출근)는 여러 비교 중 하나라서 확정 근거로 쓰지 않는다.
 - 정책·가정·가중치는 결과를 본 뒤 바꾸지 않았다.
+
+## 2026-11-24 학생 MLP 결과 파일 경로 정리 (수치 변경 없음)
+
+- `results/mlp/selection.json`, `results/mlp_v2/selection.json`의 `variants.*.path` 4개를 개인 절대 경로에서 저장소 기준 상대 경로(`results/mlp*/student_*.json`)로 바꿨다.
+- 수치, 모델 가중치(`student_*.json`), 선택 결과(`selected`: v1 a, v2 b)는 바꾸지 않았다. 경로 4개를 뺀 JSON 내용이 원본과 같음을 확인했다.
+- 파일 바이트는 원본과 다르다. 원본 SHA-256: `mlp` `ba665bd0729826713f823ea0be667ed8f5c56a6d0fc71737e9a9e40d0d09fe84`, `mlp_v2` `17b33fb39c4e1e1725125675d011bd8baaef4e893fe58a546adcfad703d5383c`.
+- 로더 `lmsim.mlp.resolve_result_path()`는 과거 절대 경로와 상대 경로를 같은 결과 파일로 해석한다. 현재 평가 스크립트도 상대 경로로 기록한다.
+- `tests/test_mlp.py`: 개인 경로 예시를 중립 예시로 바꾸고, 기록된 경로가 `results/`로 시작하는지 검사를 추가했다.
