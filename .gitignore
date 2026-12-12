@@ -26,3 +26,7 @@ pi_report.json
 # 학생 MLP 교사 라벨 데이터 (약 51MB): scripts/mlp_data.py 로 동일하게 재생성
 results/mlp/data_*.jsonl
 *.log
+
+# 배차 게임 최고 기록 (기기별 로컬 파일)
+demo/best.json
+bench_report.json

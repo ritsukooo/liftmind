@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>엘베 대작전</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/themes.css"></head>
+<body><div id="stage">
+  <div id="sky"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><div id="city"></div></div>
+
+  <section id="title" class="screen">
+    <div class="hall"><div class="lift big" id="liftA"></div>
+      <div class="brand"><p class="kicker">사람 vs 인공지능</p><h1><span>엘베</span> 대작전</h1>
+        <p class="slogan">엘리베이터를 늘릴 수 없다면, 더 똑똑하게!</p>
+        <button class="go" data-press="start"><b>준비</b><small>버튼을 누르면 문이 열려요</small></button></div>
+      <div class="lift big" id="liftB"></div></div>
+    <p class="foot" id="themeTip"></p>
+  </section>
+
+  <section id="level" class="screen">
+    <h2>어떤 아파트로 갈까요?</h2><div id="cards"></div>
+    <p class="keys"><span><b class="k a">A</b>왼쪽</span><span><b class="k b">B</b>오른쪽</span><span><b class="k s">준비</b>결정</span></p>
+  </section>
+
+  <section id="ready" class="screen">
+    <h2>스위치를 눌러 준비하세요</h2>
+    <div class="rules"><div><i>1</i><span>승객이 부르면<br><b>A나 B</b>를 보내요</span></div><div><i>2</i><span><b>5초 안에</b> 선택!<br>그동안 시간은 멈춰요</span></div><div><i>3</i><span>AI보다 <b>짧게</b><br>기다리게 하면 승리</span></div></div>
+    <div class="switches"><button class="switch a" data-press="a"><b>A</b><small></small></button>
+      <button class="switch s" data-press="start"><b>시작</b><small></small></button>
+      <button class="switch b" data-press="b"><b>B</b><small></small></button></div>
+  </section>
+
+  <section id="play" class="screen">
+    <header><div class="who me"><span id="meFace"></span><p><small>나 · 평균 대기</small><b id="meScore"></b></p><em id="meAngry"></em></div>
+      <div id="tug"><div class="fill"></div><i class="knob">VS</i><span id="lead"></span></div>
+      <div class="who ai"><em id="aiAngry"></em><p><small>AI · 평균 대기</small><b id="aiScore"></b></p><span id="aiFace"></span></div></header>
+    <div id="bme" class="building"></div><div id="bai" class="building"></div>
+    <div id="aiBubble" class="bubble"></div><div id="combo"></div>
+    <footer><button class="send a" data-press="a"><b>A</b><small>보내기</small></button>
+      <div id="talk"><span id="caller"></span><p id="line"></p><div id="timer"><i></i></div></div>
+      <button class="send b" data-press="b"><b>B</b><small>보내기</small></button>
+      <button class="hint" data-press="hint"><b>힌트</b><small id="hints"></small></button></footer>
+    <div id="count"><b></b><p>왼쪽이 <em>내 아파트</em>예요!</p></div>
+  </section>
+
+  <section id="result" class="screen"><div id="confetti"></div>
+    <div class="champ"><span id="champ"></span><h2 id="verdict"></h2></div>
+    <div class="report"><div class="stamp"><small>등급</small><b id="grade"></b></div>
+      <div class="bars"><p><span>나</span><i id="barMe"></i><b id="resMe"></b></p><p><span>AI</span><i id="barAi"></i><b id="resAi"></b></p></div>
+      <div class="stats" id="stats"></div><div class="turn" id="turn"></div></div>
+    <p class="keys"><span><b class="k a">A</b>같은 판 다시</span><span><b class="k b">B</b>다른 난이도</span><span><b class="k s">준비</b>처음으로</span></p>
+  </section>
+
+  <div id="doors"><i class="door l"></i><i class="door r"></i><div class="lintel"><b></b></div></div>
+  <div id="lost">게임과 연결이 끊겼어요</div>
+</div><script src="/art.js"></script><script src="/app.js"></script></body></html>
