@@ -7,7 +7,7 @@
 - 흔히 쓰는 ETA 배차는 "지금 알려진 호출"만 보고 도착 예상 시간이 짧은 차를 고른다.
   곧 생길 호출이나 다른 승객에게 주는 영향은 충분히 고려하지 못한다.
 - 미래를 여러 번 가상으로 시뮬레이션하면(Rollout) 더 나은 배정을 찾을 수 있다.
-  하지만 결정마다 수십 ms가 걸려, 작은 기기에서 실시간으로 돌리기에는 무겁다.
+  하지만 결정마다 가상 운행을 32번(미래 16개 × 차 2대) 돌려야 해서 계산이 무겁다 (PC에서 학생 MLP의 약 260배).
 - 그래서 PC에서 Rollout을 "교사"로 쓰고, 그 판단을 가벼운 "학생" MLP에 학습시켜 기기에서 실행하는 구조를 검증한다.
 - 모든 실험은 실제 건물 데이터가 아닌 **합성 교통 시뮬레이션**이다.
 
@@ -22,6 +22,7 @@ lmsim/        시뮬레이터와 정책
   student_features.py, mlp.py                      학생 MLP 입력 특징, NumPy MLP
 scripts/      실험 실행 스크립트 (보정, 선택, 최종 시험, MLP, Pi 내보내기, 진단)
 tests/        단위·회귀 테스트
+demo/         사람 vs AI 배차 대결 게임 (실행 방법은 아래 6번, 화면 설계는 docs/game_ui.md)
 deploy/       Raspberry Pi 추론 코드, 기기 검사 스크립트, 전송·실행 절차 (README_PI.md)
 results/      사전 등록 절차로 얻은 실험 결과와 모델 가중치 (수정하지 않는 기록)
 docs/experiment_log.md   사전 등록 내용, 결정, 결과 전체 기록
@@ -51,6 +52,10 @@ python scripts\mlp_data.py val2
 # 5) Raspberry Pi 배포 묶음 생성 -> dist\liftmind_pi_bundle\ 및 .zip
 .venv\Scripts\python.exe scripts\export_pi_model.py
 python scripts\check_py37_compat.py
+
+# 6) 배차 대결 게임 (화면 버전: day, hotel, neon)과 Pi용 게임 묶음
+.venv\Scripts\python.exe -m demo.dispatch_game --theme day
+.venv\Scripts\python.exe scripts\export_pi_game.py
 ```
 
 - 보정, 선택, 최종 시험, MLP 비교 스크립트는 **사전 등록 결과를 고정**하기 위해, `results/`에 결과가 있으면 실행을 거부한다.
@@ -100,11 +105,13 @@ python scripts\check_py37_compat.py
 - [x] 봉인 최종 시험 (공식 미통과, 7.00% / 목표 8%)
 - [x] 학생 MLP v2 학습·소규모 비교
 - [x] Pi 배포 묶음 준비 (pickle 없는 .npz 모델, Python 3.7 / NumPy 1.16 호환 추론 코드, PC 사전 검사 통과)
-- [ ] **실제 Raspberry Pi 4B에서의 추론 검증** (미완료)
-- [ ] **LCD 시연, GPIO 입력** (미완료)
+- [x] 배차 대결 게임 (PC에서 확인, 화면 3종)
+- [ ] **실제 Raspberry Pi 4B에서의 추론 검증과 게임 실행** (미완료)
+- [ ] **LCD 시연, GPIO 버튼·LED** (코드 준비, 실제 부품으로는 미확인)
 
 ## 알려진 한계
 - 교통은 합성 데이터이고, 교사는 패턴별 출발·목적 분포를 알고 있다고 가정한다 (낙관적일 수 있음).
 - 수송능력 C는 30분 실험과 사전 정의한 안정 기준에 따른 추정치이며, 물리적 최대치가 아니다.
 - 교사의 대기 인원 추정은 고부하에서 만차로 남은 승객을 과소 추정한다 (기록된 한계).
+- 게임의 판은 재미를 위해 이길 만한 것으로 골랐다. 게임 승패는 AI 성능의 근거가 아니다.
 - 상세 절차와 모든 결정은 [docs/experiment_log.md](docs/experiment_log.md)에 있다.
