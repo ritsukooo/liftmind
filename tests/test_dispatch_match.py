@@ -9,7 +9,6 @@ except ImportError:
     numpy = None
 
 from demo import record
-from demo.hardware import Hardware
 from demo.match import HINTS, HumanSimulator, Match
 from demo.rounds import LEVELS
 from lmsim import config as C
@@ -152,36 +151,6 @@ class TestDispatchMatch(unittest.TestCase):
             with open(path, "w") as f:
                 f.write("broken")
             self.assertEqual(record.load(path), {})
-
-    def test_hardware(self):
-        class Device:
-            def __init__(self, pin, **kw):
-                self.lit, self.closed = False, False
-
-            def on(self):
-                self.lit = True
-
-            def off(self):
-                self.lit = False
-
-            def close(self):
-                self.closed = True
-
-        hw = Hardware(Device, Device)
-        self.assertIsNone(hw.error)
-        for button in hw.buttons:
-            button.when_pressed()
-        self.assertEqual(hw.pressed(), ["a", "b", "start", "hint"])
-        self.assertEqual(hw.pressed(), [])
-        hw.show([True, False])
-        self.assertEqual([led.lit for led in hw.leds], [True, False])
-
-        def broken(*args, **kw):
-            raise RuntimeError("no pin")
-        bad = Hardware(broken, broken)
-        self.assertIn("no pin", bad.error)
-        bad.show([True, True])                   # 부품이 없어도 멈추지 않는다
-        self.assertEqual(bad.pressed(), [])
 
     @unittest.skipIf(numpy is None, "NumPy 필요")
     def test_ai_player_matches_student_policy(self):

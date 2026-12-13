@@ -1,33 +1,51 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>엘베 대작전</title>
+<html lang="ko" translate="no"><head><meta charset="utf-8"><title>엘베 대작전</title><meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/themes.css"></head>
 <body><div id="stage">
-  <div id="sky"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><div id="city"></div></div>
+  <div id="sky"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><svg id="city" viewBox="0 0 1024 220"></svg></div>
 
   <section id="title" class="screen">
     <div class="hall"><div class="lift big" id="liftA"></div>
       <div class="brand"><p class="kicker">사람 vs 인공지능</p><h1><span>엘베</span> 대작전</h1>
         <p class="slogan">엘리베이터를 늘릴 수 없다면, 더 똑똑하게!</p>
-        <button class="go" data-press="start"><b>준비</b><small>스페이스 키를 눌러도 돼요</small></button></div>
+        <button class="go" data-press="start"><b>준비</b><small>AI와 대결하기 · 스페이스</small></button>
+        <button class="go2" data-press="b"><b class="k b">B</b>AI 배차기 켜기</button></div>
       <div class="lift big" id="liftB"></div></div>
-    <p class="foot" id="themeTip"></p>
+    <p class="foot">아파트 · 회사 · 학교 · 실리콘밸리, 어디로 갈까요?</p>
   </section>
 
   <section id="guide" class="screen">
     <h2 id="guideTitle"></h2>
     <div class="page p0">
-      <div class="side mine"><h3>왼쪽 · 내 아파트</h3><span id="g0me"></span><p>내가 <b>A</b>, <b>B</b> 버튼으로<br>엘리베이터를 보내요</p></div>
+      <div class="side mine"><h3>왼쪽 · 내 건물</h3><span id="g0me"></span><p>내가 <b>A</b>, <b>B</b> 버튼으로<br>엘리베이터를 보내요</p></div>
       <i class="vs">VS</i>
-      <div class="side tv"><h3>오른쪽 TV · AI 아파트</h3><span id="g0ai"></span><p>AI가 알아서 움직여요<br>구경만 하면 돼요</p></div>
+      <div class="side tv"><h3>오른쪽 TV · AI 건물</h3><span id="g0ai"></span><p>AI가 알아서 움직여요<br>구경만 하면 돼요</p></div>
       <p class="goal">똑같은 손님이 와요. <b>평균 대기시간이 더 짧으면 승리!</b></p></div>
     <div class="page p1 p2"><div class="demo"><div id="gdemo" class="building"></div></div><ul id="legend"></ul></div>
     <p class="keys"><span><b class="k a">A</b>이전</span><span><b class="k s">준비</b><em id="guideNext"></em><kbd>스페이스</kbd></span><span><b class="k b">B</b>건너뛰기</span></p>
   </section>
 
-  <section id="level" class="screen">
+  <section id="place" class="screen">
     <button class="back" data-press="back"><i></i>게임 방법<kbd>H</kbd></button>
-    <h2>어떤 아파트로 갈까요?</h2><div id="cards"></div>
+    <h2>어느 건물로 갈까요?</h2><div id="places"></div>
+    <p class="keys"><span><b class="k a">A</b>왼쪽</span><span><b class="k b">B</b>오른쪽</span><span><b class="k s">준비</b>결정<kbd>스페이스</kbd></span></p>
+  </section>
+
+  <section id="panel" class="screen">
+    <button class="back" data-press="back"><i></i>처음</button>
+    <h2>AI 배차기</h2><p id="chips"></p>
+    <div id="bpanel" class="building"></div><div id="psign"></div>
+    <div class="mind"><h3 id="pname"></h3><div class="pick"><span id="pface"></span><p id="psay"></p></div>
+      <div class="odds"><b class="a">A</b><div><i id="podds"></i><em id="pa"></em><em id="pb"></em></div><b class="b">B</b></div>
+      <div id="curve"></div><p class="axis">A에 탄 사람 수에 따라 A를 보낼 확률</p></div>
+    <footer><button class="pa" data-press="a"><b>A</b>한 명 태우기</button><button class="pb" data-press="b"><b>B</b>한 명 내리기</button>
+      <button class="ps" data-press="start"><b>준비</b>엘리베이터 부르기</button><button class="ph" data-press="hint"><b>H</b>다른 상황</button></footer>
+  </section>
+
+  <section id="level" class="screen">
+    <button class="back" data-press="back"><i></i>건물</button><button class="back help" data-press="hint">게임 방법<kbd>H</kbd></button>
+    <h2 id="levelTitle"></h2><div id="cards"></div>
     <p class="keys"><span><b class="k a">A</b>왼쪽</span><span><b class="k b">B</b>오른쪽</span><span><b class="k s">준비</b>결정<kbd>스페이스</kbd></span></p>
   </section>
 
@@ -44,15 +62,15 @@
     <header><div class="who me"><span id="meFace"></span><p><small>나 · 평균 대기</small><b id="meScore"></b></p><em id="meAngry"></em></div>
       <div id="tug"><div class="fill"></div><i class="knob">VS</i><span id="lead"></span></div>
       <div class="who ai"><em id="aiAngry"></em><p><small>AI · 평균 대기</small><b id="aiScore"></b></p><span id="aiFace"></span></div></header>
-    <div id="bme" class="building"></div><div class="nameplate"><b>내 아파트</b>내가 조종해요</div>
-    <div id="tv"><h3><i></i>AI 아파트 생중계</h3><div id="bai" class="building"></div></div>
+    <div id="bme" class="building"></div><div id="sign"></div><div class="nameplate"><b id="mine"></b>내가 조종해요</div>
+    <div id="tv"><h3><i></i><span id="rival"></span> 생중계</h3><div id="bai" class="building"></div></div>
     <div id="aiBubble"></div><div id="combo"></div>
     <footer><button class="send a" data-press="a"><b>A</b><small>보내기</small></button>
       <div id="talk"><span id="caller"></span><p id="line"></p><div id="timer"><i></i></div></div>
       <button class="send b" data-press="b"><b>B</b><small>보내기</small></button>
       <button class="hint" data-press="hint"><b>힌트 H</b><small id="hints"></small></button>
       <button class="pause" data-press="start"><b>멈춤</b><small>스페이스</small></button></footer>
-    <div id="count"><b></b><p>왼쪽이 <em>내 아파트</em>, 오른쪽 TV가 AI예요!</p></div>
+    <div id="count"><b></b><p>왼쪽이 <em id="mine2"></em>, 오른쪽 TV가 AI예요!</p></div>
     <div id="paused"><h2>잠깐 멈춤</h2><p>시간도 AI도 모두 멈췄어요</p>
       <button class="s" data-press="start"><b>준비</b>계속하기<kbd>스페이스</kbd></button>
       <button class="a" data-press="a"><b>A</b>이 판 처음부터</button><button class="b" data-press="b"><b>B</b>그만하고 첫 화면으로</button></div>
@@ -63,9 +81,9 @@
     <div class="report"><div class="stamp"><small>등급</small><b id="grade"></b></div>
       <div class="bars"><p><span>나</span><i id="barMe"></i><b id="resMe"></b></p><p><span>AI</span><i id="barAi"></i><b id="resAi"></b></p></div>
       <div class="stats" id="stats"></div><div class="turn" id="turn"></div></div>
-    <p class="keys"><span><b class="k a">A</b>같은 판 다시</span><span><b class="k b">B</b>다른 난이도</span><span><b class="k s">준비</b>처음으로<kbd>스페이스</kbd></span></p>
+    <p class="keys"><span><b class="k a">A</b>같은 판 다시</span><span><b class="k b">B</b>다른 건물·난이도</span><span><b class="k s">준비</b>처음으로<kbd>스페이스</kbd></span></p>
   </section>
 
   <div id="doors"><i class="door l"></i><i class="door r"></i><div class="lintel"><b></b></div></div>
   <div id="lost">게임과 연결이 끊겼어요</div>
-</div><script src="/art.js"></script><script src="/app.js"></script></body></html>
+</div><script src="/art.js"></script><script src="/places.js"></script><script src="/app.js"></script></body></html>

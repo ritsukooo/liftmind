@@ -1,7 +1,9 @@
 """화면 흐름과 입력 처리 (화면 그리기 없음). 화면에는 snapshot()의 값만 전달한다.
 
-title -> guide -> level -> ready -> count -> play -> result
+title -> guide -> place -> level -> ready -> count -> play -> result
+title -> panel (AI 배차기: 버튼과 센서로 AI의 판단을 바로 보여준다)
 입력 이름: a, b, start, hint, back, home (키보드, 터치, 버튼 공통). 게임 중 start와 home은 일시정지다.
+leave는 준비 버튼을 길게 누른 것으로, 어디서든 첫 화면으로 간다 (프로그램은 끄지 않는다).
 """
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ import random
 
 from demo import record
 from demo.match import ANGRY_S, HAPPY_S, HINTS, Match
+from demo.panel import Panel
 from demo.rounds import LEVELS
 from lmsim import config as C
 from lmsim.sim import CLOSING, DWELL, MOVING, OPENING
@@ -17,6 +20,8 @@ COUNT_S = 4.0      # 화면 전환 1초 + 3, 2, 1
 LOCK_S = 0.9       # 화면 전환(문 닫힘/열림) 동안 입력을 무시하는 시간
 SHORT_LOCK_S = 0.3 # 설명을 넘기거나 일시정지한 직후, 겹쳐 누른 입력을 무시하는 시간
 PAGES = 3          # 게임 방법 쪽수
+# 건물: 아파트, 회사, 학교, 실리콘밸리. 그림과 문구만 다르고 판과 규칙, AI는 같다 (내용은 web/places.js)
+PLACES = ("apt", "office", "school", "valley")
 
 
 def car_position(car, now):
@@ -43,25 +48,32 @@ def mood(wait):
 
 
 class Game:
-    def __init__(self, ai, record_path=record.PATH):
+    def __init__(self, ai, record_path=record.PATH, place=PLACES[0]):
         self.ai, self.record_path = ai, record_path
         self.levels = list(LEVELS)
+        self.place = PLACES.index(place)
         self.level = 0
         self.round = None
         self.last_round = {}
         self.n_round = 0
         self.match = self.result = None
+        self.panel = Panel(ai)
         self.tested = {"a": False, "b": False}
         self.countdown = 0.0
         self.page = 0
         self.paused = False
         self.quit = False
+        self.sensors = None        # 화면에 보여줄 센서 값 (부품이 없으면 None)
         self.go("title")
 
     def go(self, state):
         self.state, self.lock, self.paused = state, LOCK_S, False
 
     def press(self, name):
+        if name == "leave":
+            if self.state != "title":
+                self.go("title")
+            return
         if self.lock > 0:
             return
         if self.paused:
@@ -74,20 +86,35 @@ class Game:
             else:
                 self.go("title")
         elif self.state == "title":
-            if name in ("a", "b", "start"):
-                self.page = 0
-                self.go("guide")
+            if name in ("a", "start"):
+                self.show_guide()
+            elif name == "b":
+                self.panel.open(0)
+                self.go("panel")
+        elif self.state == "panel":
+            if name == "back":
+                self.go("title")
+            else:
+                self.panel.press(name)
         elif self.state == "guide":
             self._press_guide(name)
+        elif self.state == "place":
+            if name in ("a", "b"):
+                self.place = (self.place + (1 if name == "b" else -1)) % len(PLACES)
+            elif name == "start":
+                self.go("level")
+            elif name in ("back", "hint"):
+                self.show_guide()
         elif self.state == "level":
             if name in ("a", "b"):
                 self.level = (self.level + (1 if name == "b" else -1)) % len(self.levels)
             elif name == "start":
                 self.tested = {"a": False, "b": False}
                 self.go("ready")
-            elif name in ("back", "hint"):     # 실제 버튼에는 뒤로가기가 없어 힌트 버튼도 받는다
-                self.page = 0
-                self.go("guide")
+            elif name == "back":
+                self.go("place")
+            elif name == "hint":
+                self.show_guide()
         elif self.state == "ready":
             if name in ("a", "b"):
                 self.tested[name] = True
@@ -104,15 +131,24 @@ class Game:
             if name == "a":
                 self.start(again=True)
             elif name == "b":
-                self.go("level")
+                self.go("place")
             elif name == "start":
                 self.go("title")
+
+    def sense(self, name):
+        """센서는 배차기에서만 쓴다. 게임 중에는 지나가는 사람이 멈춤을 누르지 않게 무시한다."""
+        if self.state == "panel" and self.lock <= 0:
+            self.panel.sense(name)
+
+    def show_guide(self):
+        self.page = 0
+        self.go("guide")
 
     def _press_guide(self, name):
         """A나 뒤로 이전, 준비 다음, B 건너뛰기."""
         page = self.page + {"a": -1, "back": -1, "start": 1}.get(name, 0)
         if name == "b" or page == PAGES:
-            self.go("level")
+            self.go("place")
         elif page < 0:
             self.go("title")
         elif page != self.page:
@@ -144,7 +180,9 @@ class Game:
         self.lock = max(0.0, self.lock - dt)
         if self.paused:
             return
-        if self.state == "count":
+        if self.state == "panel":
+            self.panel.tick(dt)
+        elif self.state == "count":
             self.countdown -= dt
             if self.countdown <= 0:
                 self.state, self.lock = "play", 0.0
@@ -168,7 +206,10 @@ class Game:
         self.go("result")
 
     def leds(self):
-        """버튼 옆 LED (A, B): 준비 화면에서는 눌러본 버튼, 게임 중에는 호출을 맡은 차."""
+        """버튼 옆 LED (A, B): 준비 화면에서는 눌러본 버튼, 게임 중에는 호출을 맡은 차, 배차기에서는 AI가 고른 차."""
+        if self.state == "panel":
+            car = self.panel.car if self.panel.sent is None else self.panel.sent
+            return [car == 0, car == 1]
         if self.state == "ready":
             return [self.tested["a"], self.tested["b"]]
         if self.state == "play":
@@ -179,11 +220,13 @@ class Game:
     def snapshot(self):
         best = record.load(self.record_path)
         out = {"state": self.state, "level": self.level, "tested": self.tested,
-               "page": self.page, "paused": self.paused,
-               "levels": [{"id": k, "name": LEVELS[k][0], "best": best.get(k)} for k in self.levels]}
+               "page": self.page, "place": PLACES[self.place], "paused": self.paused,
+               "levels": [{"id": k, "best": best.get(k)} for k in self.levels]}
         if self.match is not None and self.state in ("count", "play", "result"):
             out["countdown"] = max(0.0, self.countdown)
             out["match"] = self._match()
+        if self.state == "panel":
+            out["panel"] = dict(self.panel.snapshot(), sensors=self.sensors)
         if self.state == "result":
             out["result"] = self.result
         return out

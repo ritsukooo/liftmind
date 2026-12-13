@@ -20,12 +20,13 @@ which chromium-browser chromium
 
 ## 3. 실행
 ```
-python3 -m demo.dispatch_game --kiosk                 # 터치와 키보드
-python3 -m demo.dispatch_game --kiosk --gpio          # 버튼과 LED까지
-python3 -m demo.dispatch_game --kiosk --theme hotel   # 화면 버전: day, hotel, neon
+bash start.sh                                         # 발표용: 부품 포함, 노트북을 뽑아도 계속된다 (끄기: bash start.sh stop)
+python3 -m demo.dispatch_game --kiosk                 # 키보드만. SSH 창을 닫으면 같이 꺼진다
+python3 -m demo.dispatch_game --kiosk --gpio          # 부품까지
+python3 -m demo.dispatch_game --kiosk --place school  # 처음 건물: apt, office, school, valley (게임 안에서도 고른다)
 ```
 종료: 첫 화면에서 Esc. 게임 중 Esc는 멈춤이고, 한 번 더 누르면 첫 화면으로 간다.
-난이도 화면에서 설명을 다시 보려면 왼쪽 위 "게임 방법"이나 H(힌트 버튼)를 누른다.
+건물이나 난이도 화면에서 설명을 다시 보려면 "게임 방법"이나 H(힌트 버튼)를 누른다.
 
 ## 4. 조작
 | 동작 | 키보드 | 터치 | 버튼 (BCM / 보드 핀) |
@@ -33,18 +34,17 @@ python3 -m demo.dispatch_game --kiosk --theme hotel   # 화면 버전: day, hote
 | A 보내기, 왼쪽 | A, ← | A 버튼 | GPIO 5 / 29 |
 | B 보내기, 오른쪽 | B, → | B 버튼 | GPIO 6 / 31 |
 | 준비, 시작, **게임 중 멈춤** | 스페이스, Enter | 초록 버튼, 멈춤 버튼 | GPIO 13 / 33 |
+| 첫 화면으로 | Esc | 왼쪽 위 버튼 | 준비를 1.5초 길게 |
 | 힌트 | H | 힌트 버튼 | GPIO 19 / 35 |
-| 화면 버전, 소리 | T, M | - | - |
+| 소리 | M | - | - |
 
-## 5. 배선
-- **전원을 끄고** 연결한다.
-- 버튼: 위 핀과 GND 사이. 3.3V나 5V에 연결하지 않는다 (내부 풀업 사용).
-- LED A: GPIO 20 (38번 핀) → 220~330Ω 저항 → LED 긴 다리, 짧은 다리 → GND.
-- LED B: GPIO 21 (40번 핀)에 같은 방식.
-- GND는 30, 34, 39번 핀을 쓴다.
-- LED는 준비 화면에서 눌러본 버튼을, 게임 중에는 손님을 맡은 엘리베이터를 표시한다.
+## 5. 배선과 AI 배차기
+- 배선 순서와 핀: `WIRING.md`, 그림: `wiring.png`. 부품 확인: `python3 hw_test.py`.
+- 첫 화면에서 B를 누르면 AI 배차기가 열린다. 초음파가 사람을 감지하면 엘리베이터를 부르고, 빛 센서나 버튼 A가 A에 한 명을 태운다.
+- 인원이 바뀔 때마다 학생 AI가 다시 판단하고, 고른 차를 LCD와 OLED(있으면 LED)에 보여준다.
+- 센서는 배차기에서만 동작한다. 게임 중에는 무시한다.
 
 ## 6. 문제가 생기면
-- 버튼이 안 되면: 터미널에 나온 "버튼/LED를 쓸 수 없어" 뒤의 내용을 확인한다. 게임은 키보드와 터치로 계속된다.
-- 화면이 끊기면: `--theme day`로 실행하고 다른 프로그램을 끈다.
+- 버튼이 안 되면: 터미널이나 `game.log`에 나온 "없이 진행합니다" 뒤의 내용을 확인한다. 게임은 키보드로 계속된다.
+- 화면이 끊기면: 다른 프로그램을 끈다.
 - 브라우저가 안 열리면: `python3 -m demo.dispatch_game --no-browser`로 켜고, 출력된 주소를 브라우저에 직접 입력한다.

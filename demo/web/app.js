@@ -1,8 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const THEMES = [['day', '맑은 아파트'], ['hotel', '골드 호텔'], ['neon', '네온 시티']];
 const FLOORS = 10, ROW = 39;
-let theme = 'day';
+let place = null, here = null;      // 고른 건물의 이름과 내용 (PLACES)
 let snap = null, shown = null, moving = false, muted = false;
 
 // ---------------------------------------------------------------- 화면 크기: 1024 x 600을 비율 그대로 맞춘다
@@ -13,10 +12,19 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-function setTheme(t) {
-  theme = THEMES.some(x => x[0] === t) ? t : 'day';
-  document.body.dataset.theme = theme;
-  $('themeTip').textContent = `화면: ${THEMES.find(x => x[0] === theme)[1]} (T 키로 변경)`;
+const person = (pid, mood) => drawPerson(here.cast[pid % here.cast.length], mood);
+
+// 건물을 바꾸면 손님, 배경, 문구, 소품을 모두 다시 그린다
+function setPlace(id) {
+  if (place === id) return;
+  place = id; here = PLACES[id];
+  document.body.dataset.theme = id;
+  $('city').innerHTML = SCENERY[id]();
+  bigLift($('liftA'), 'A', [0, 7]); bigLift($('liftB'), 'B', [3, 1]);
+  html($('g0me'), person(0, 0)); html($('g0ai'), robot('happy'));
+  html($('sign'), here.sign); html($('mine'), here.mine); html($('mine2'), here.mine); html($('rival'), here.rival);
+  html($('levelTitle'), `${here.name}, 얼마나 바쁠까요?`);
+  me.furnish(here.props); demo.clear(); panel.clear(); html($('psign'), here.sign);
 }
 
 // ---------------------------------------------------------------- 소리 (파일 없이 합성)
@@ -34,7 +42,7 @@ function tone(freq, at, len, type, vol) {
   } catch (e) { muted = true; }
 }
 const SOUND = {
-  ding: () => { tone(1319, 0, 0.5); tone(1047, 0.16, 0.7); },
+  ding: () => here.chime.forEach(([freq, at, len]) => tone(freq, at, len)),
   call: () => { tone(784, 0, 0.12, 'triangle'); tone(988, 0.1, 0.18, 'triangle'); },
   press: () => tone(440, 0, 0.09, 'square', 0.05),
   tick: () => tone(660, 0, 0.12, 'triangle'),
@@ -54,7 +62,6 @@ function press(name) {
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (KEYS[e.code]) { e.preventDefault(); press(KEYS[e.code]); }
-  else if (e.code === 'KeyT') setTheme(THEMES[(THEMES.findIndex(x => x[0] === theme) + 1) % THEMES.length][0]);
   else if (e.code === 'KeyM') muted = !muted;
 });
 addEventListener('pointerdown', e => {
@@ -62,6 +69,12 @@ addEventListener('pointerdown', e => {
   if (b) { e.preventDefault(); press(b.dataset.press); }
 });
 addEventListener('contextmenu', e => e.preventDefault());
+// 마우스를 움직이지 않으면 화살표를 숨긴다 (터치 없는 LCD용)
+let idle = setTimeout(() => document.body.classList.add('idle'), 1500);
+addEventListener('mousemove', () => {
+  document.body.classList.remove('idle');
+  clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 1500);
+});
 
 // ---------------------------------------------------------------- 엘리베이터 부품
 const CABIN = '<div class="inside"><i class="lamp"></i><i class="rail"></i></div><div class="riders"></div><i class="door l"></i><i class="door r"></i>';
@@ -74,8 +87,6 @@ function bigLift(el, letter, pids) {
   el.querySelector('.riders').innerHTML = pids.map(p => person(p, 0)).join('');
   el.classList.add('car' + letter);
 }
-bigLift($('liftA'), 'A', [0, 7]);
-bigLift($('liftB'), 'B', [3, 1]);
 setInterval(() => {      // 첫 화면: 두 엘리베이터가 번갈아 층을 옮기며 문을 연다
   if (shown !== 'title') return;
   const t = Date.now() / 1000;
@@ -87,9 +98,6 @@ setInterval(() => {      // 첫 화면: 두 엘리베이터가 번갈아 층을 
   });
 }, 120);
 
-$('city').innerHTML = [60, 130, 84, 170, 110, 150, 72, 190, 120, 96, 160, 78, 140, 104].map((h, i) =>
-  `<i style="left:${i * 76 - 10}px;height:${h}px;width:${60 + i % 3 * 12}px"></i>`).join('');
-
 // ---------------------------------------------------------------- 게임 건물
 class Building {
   constructor(el, w, shaft, floors) {
@@ -97,7 +105,7 @@ class Building {
     this.people = {}; this.tags = {};
     let html = '<div class="roof"></div>';
     for (let f = floors; f >= 1; f--) {
-      html += `<div class="floor f${f}" style="top:${(floors - f) * ROW}px"><b class="no">${f}</b><i class="deco d${f % 4}" style="left:${this.room - 34}px"></i></div>`;
+      html += `<div class="floor f${f}" style="top:${(floors - f) * ROW}px"><b class="no">${f}</b><i class="deco" style="left:${this.room - 40}px"></i></div>`;
     }
     html += [0, 1].map(i => `<div class="shaft s${'ab'[i]}" style="left:${this.room + 4 + i * (shaft + 4)}px;width:${shaft}px">
       <div class="cable"></div>${Array.from({length: floors}, (_, j) => `<i class="exit" style="top:${(floors - 1 - j) * ROW + 5}px"></i>`).join('')}
@@ -112,6 +120,9 @@ class Building {
     Object.values(this.people).concat(Object.values(this.tags)).forEach(x => x.el.remove());
     this.people = {}; this.tags = {};
     this.cars.forEach(c => { c.pos = null; c.key = ''; c.lastDoor = undefined; c.riders.innerHTML = ''; });
+  }
+  furnish(props) {        // 층마다 소품, 1층은 로비
+    this.el.querySelectorAll('.deco').forEach((e, i, all) => { e.innerHTML = prop(props[i === all.length - 1 ? 4 : i % 4]); });
   }
   render(side, call, mine, cap) {
     const seen = {}, seenTags = {}, rows = {};
@@ -147,8 +158,9 @@ class Building {
             this.el.appendChild(o.el);
           }
           if (o.mood !== p.mood) {
-            if (o.mood >= 0 && p.mood === 2 && mine) SOUND.angry();
+            const burst = o.mood >= 0 && p.mood === 2 && mine;
             o.mood = p.mood; o.el.innerHTML = person(p.pid, p.mood);
+            if (burst) { SOUND.angry(); this.yell(o.el); }
           }
           o.el.classList.toggle('calling', !!call && call.pid === p.pid);
           o.el.style.transform = `translate(${x}px,${(this.floors - f) * ROW - 11}px)`;
@@ -187,6 +199,12 @@ class Building {
       });
     });
   }
+  yell(el) {              // 방금 화난 손님의 한마디. 겹치지 않게 한 번에 하나만
+    if (this.el.querySelector('.yell')) return;
+    el.insertAdjacentHTML('beforeend', `<span class="yell">${pick(here.yell)}</span>`);
+    el.classList.add('yelling');
+    setTimeout(() => { const e = this.el.querySelector('.yell'); if (e) e.remove(); el.classList.remove('yelling'); }, 1800);
+  }
   frame(k) {
     this.cars.forEach(c => {
       if (c.pos === null) return;
@@ -200,12 +218,13 @@ class Building {
   }
 }
 const me = new Building($('bme'), 596, 124, FLOORS), ai = new Building($('bai'), 440, 102, FLOORS);
-const demo = new Building($('gdemo'), 366, 124, 6);
+const demo = new Building($('gdemo'), 366, 124, 6), panel = new Building($('bpanel'), 470, 124, FLOORS);
 let lastFrame = performance.now();
 function loop(now) {
   const dt = Math.min(0.1, Math.max(0, now - lastFrame) / 1000);
   lastFrame = now;
   if (shown === 'play') { const k = 1 - Math.exp(-dt * 16); me.frame(k); ai.frame(k); }
+  if (shown === 'panel') panel.frame(1 - Math.exp(-dt * 16));
   if (shown === 'guide') drawDemo(1 - Math.exp(-dt * 16));
   requestAnimationFrame(loop);
 }
@@ -217,23 +236,31 @@ function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.cla
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const secs = x => x.toFixed(1) + '초';
 const percent = p => Math.min(99, Math.round(p * 100));      // 반올림으로 100%라고 단정하지 않는다
-const INFO = {easy: ['한가한 오후', '천천히 배워보기', 0], normal: ['북적이는 주말', '슬슬 바빠져요', 5], rush: ['저녁 7시 1층 로비', '모두 집에 가고 싶어요!', 2]};
+const FIRST = {easy: 0, normal: 5, rush: 2};      // 난이도 카드에 처음 나올 손님
+const facade = id => `<svg viewBox="0 -26 200 206">${PLACES[id].building}</svg>`;
+
+// 건물 고르기: 고른 건물로 화면 전체가 바뀐다
+function drawPlace(s) {
+  html($('places'), PLACE_IDS.map(id => `<div class="spot ${id}"><div class="view">${facade(id)}</div><h3>${PLACES[id].name}</h3><p>${PLACES[id].tag.join('<br>')}</p></div>`).join(''));
+  Array.from($('places').children).forEach((e, i) => e.classList.toggle('on', PLACE_IDS[i] === s.place));
+}
 
 function drawLevel(s) {
-  if (!$('cards').children.length || $('cards').best !== JSON.stringify(s.levels)) {
-    $('cards').best = JSON.stringify(s.levels);
+  const key = place + JSON.stringify(s.levels);
+  if ($('cards').key !== key) {
+    $('cards').key = key;
     $('cards').innerHTML = s.levels.map((l, i) => {
-      const [place, tip, who] = INFO[l.id];
+      const [name, when, tip] = here.levels[l.id];
       const best = l.best === null ? '첫 도전을 기다려요' : l.best > 0 ? `최고: AI보다 ${l.best.toFixed(1)}초 빠름` : l.best < 0 ? `최고: AI보다 ${(-l.best).toFixed(1)}초 느림` : '최고: 무승부';
-      return `<div class="card l${i}"><div class="scene"><i class="hill"></i>${Array.from({length: i + 1}, (_, j) => person(who + j * 2, i)).join('')}</div>
-        <h3>${l.name}</h3><p>${place}<br>${tip}</p><div class="stars">${'★'.repeat(i + 1)}<s>${'★'.repeat(2 - i)}</s></div><small>${best}</small></div>`;
+      return `<div class="card l${i}"><div class="scene"><div class="far">${facade(place)}</div><i class="hill"></i>${Array.from({length: i + 1}, (_, j) => person(FIRST[l.id] + j * 2, i)).join('')}</div>
+        <h3>${name}</h3><p>${when}<br>${tip}</p><div class="stars">${'★'.repeat(i + 1)}<s>${'★'.repeat(2 - i)}</s></div><small>${best}</small></div>`;
     }).join('');
   }
   Array.from($('cards').children).forEach((e, i) => e.classList.toggle('on', i === s.level));
 }
 
 // 게임 방법: 2, 3쪽은 실제 게임과 같은 그림으로 짧은 장면을 되풀이해 보여준다
-const GUIDE = ['내 아파트 vs AI 아파트', '손님이 부르면 A나 B를 보내요', '엘리베이터 읽는 법'];
+const GUIDE = ['내 건물 vs AI 건물', '손님이 부르면 A나 B를 보내요', '엘리베이터 읽는 법'];
 const tagOf = (cls, text) => `<div class="tag ${cls}">${arrow(-1)}<b>${text}</b></div>`;
 const LEGEND = [null, [
   [tagOf('ask', '?'), '<b>아래로 가고 싶은 손님</b>누가 갈지 아직 몰라요'],
@@ -246,7 +273,6 @@ const LEGEND = [null, [
   [`<div class="plate carB">${plate('B', 0, 0, 8)}</div>`, '<b>비어서 쉬는 중</b>바로 출발할 수 있어요'],
   ['<b class="k s">팁</b>', '<b>가까워도 늦을 수 있어요</b>반대로 가는 차는 돌아와야 해요'],
 ]];
-html($('g0me'), person(0, 0)); html($('g0ai'), robot('happy'));
 let guidePage = -1, demoStart = 0;
 function drawGuide(s) {
   if (guidePage === s.page) return;
@@ -279,6 +305,32 @@ function drawDemo(k) {
   demo.last = t;
   demo.render({waiting, cars: [a, b]}, call, false, 8);
   demo.frame(k);
+}
+
+// AI 배차기: 인원이 바뀔 때마다 AI가 다시 판단한 값을 그대로 보여준다
+let tried = {}, lastPick = null, panelScene = null, wasSent = null;
+function drawPanel(s) {
+  const p = s.panel, c = 'AB'[p.car], a = Math.min(99, Math.max(1, Math.round(p.p * 100)));
+  if (panelScene !== p.scene) { panelScene = p.scene; tried = {}; lastPick = null; panel.clear(); }
+  panel.render(p.side, {floor: p.floor, pid: 0}, false, p.capacity);
+  if (p.sent === null) tried[p.load] = p.p;
+  html($('chips'), [p.device.replace(/ Rev.*/, ''), `판단 1번에 ${p.ms < 1 ? p.ms.toFixed(2) : p.ms.toFixed(1)}ms`,
+    p.online === null ? '인터넷 안 씀' : p.online ? '인터넷 안 씀 (연결은 켜짐)' : '인터넷 끊김, 그래도 동작 중',
+    ...(p.sensors && p.sensors.cm !== null ? [p.sensors.cm < 100 ? `초음파 ${p.sensors.cm}cm` : '초음파: 앞에 없음'] : [])].map(x => `<span>${x}</span>`).join(''));
+  html($('pname'), `상황 ${p.scene + 1}/${p.scenes} · ${p.name}`);
+  const changed = lastPick !== null && lastPick !== p.car;
+  if (changed) { SOUND.combo(3); replay($('pface'), 'flip'); }
+  if (wasSent === false && p.arrived) SOUND.ding();
+  wasSent = p.arrived; lastPick = p.car;
+  html($('pface'), robot(p.arrived ? 'happy' : Math.abs(p.p - 0.5) < 0.2 ? 'think' : 'calm'));
+  const full = p.load === p.capacity ? 'A는 지금 만원이에요' : p.nearest !== p.car ? `거리만 보면 ${'AB'[p.nearest]}가 더 가까워요` : `${c}가 거리로도 가장 가까워요`;
+  html($('psay'), p.sent === null ? `<b>${p.floor}층 손님에겐 <i class="${'ab'[p.car]}">${c}</i></b>${full}`
+    : `<b><i class="${'ab'[p.sent]}">${'AB'[p.sent]}</i> ${p.arrived ? '도착!' : '출발!'}</b>${p.arrived ? `${p.floor}층으로 왔어요. 딩동!` : p.bySensor ? '초음파가 손님을 발견했어요' : `${p.floor}층으로 가고 있어요`}`);
+  $('podds').style.width = a + '%'; html($('pa'), a + '%'); html($('pb'), 100 - a + '%');
+  html($('curve'), Array.from({length: p.capacity + 1}, (_, n) => {
+    const v = tried[n];
+    return `<div class="${n === p.load ? 'now' : ''}">${v === undefined ? '' : `<i class="${v >= 0.5 ? 'a' : 'b'}" style="height:${Math.max(4, Math.round(v * 100))}%"></i>`}<em>${n}명</em></div>`;
+  }).join('') + '<s></s>');
 }
 
 function drawReady(s) {
@@ -338,7 +390,7 @@ function drawPlay(s) {
     if (memo.call !== id) { memo.call = id; SOUND.call(); }
     html($('caller'), m.hint ? robot('happy') : person(c.pid, 0));
     html($('line'), m.hint ? `<b class="where">AI의 귓속말</b>나라면 ${'AB'[m.hint.car]}를 보낼 거야! (확신 ${percent(m.hint.sure)}%)`
-      : `<b class="where">${c.floor}층 ${arrow(c.dir)}</b>${PEOPLE[c.pid % PEOPLE.length].say(c.floor, way)}`);
+      : `<b class="where">${c.floor}층 ${arrow(c.dir)}</b>${here.cast[c.pid % here.cast.length].say(c.floor, way)}`);
     const bar = $('timer').querySelector('i');
     bar.style.transform = `scaleX(${c.left})`; bar.classList.toggle('hurry', c.left < 0.4);
   } else if (m.pick) {
@@ -382,7 +434,7 @@ function drawResult(s) {
   setTimeout(won ? SOUND.win : SOUND.lose, 700);
 }
 
-const DRAW = {title: () => {}, guide: drawGuide, level: drawLevel, ready: drawReady, play: drawPlay, result: drawResult};
+const DRAW = {title: () => {}, guide: drawGuide, place: drawPlace, panel: drawPanel, level: drawLevel, ready: drawReady, play: drawPlay, result: drawResult};
 const screenOf = state => state === 'count' ? 'play' : state;
 
 // ---------------------------------------------------------------- 화면 전환: 엘리베이터 문이 닫혔다가 열린다
@@ -391,7 +443,7 @@ function show(name) {
   document.querySelectorAll('.screen').forEach(e => e.classList.toggle('on', e.id === name));
   document.body.dataset.screen = name;
 }
-const PLATE = {title: '1', guide: '2', level: '3', ready: '4', play: '5', result: '10'};
+const PLATE = {title: '1', guide: '2', place: '3', panel: 'AI', level: '4', ready: '5', play: '6', result: '10'};
 function travel() {
   moving = true;
   $('doors').querySelector('.lintel b').textContent = PLATE[screenOf(snap.state)];
@@ -405,6 +457,7 @@ function travel() {
 }
 function update(s) {
   snap = s;
+  setPlace(s.place);
   document.body.dataset.level = s.level;
   const name = screenOf(s.state);
   if (shown === null) { show(name); DRAW[name](s); }
@@ -412,7 +465,6 @@ function update(s) {
   else DRAW[name](s);
 }
 
-setTheme(new URLSearchParams(location.search).get('theme'));
 const events = new EventSource('/events');
 events.onmessage = e => { $('lost').className = ''; update(JSON.parse(e.data)); };
 events.onerror = () => { $('lost').className = 'show'; };

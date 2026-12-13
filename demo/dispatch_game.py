@@ -1,9 +1,9 @@
 """나 vs AI 엘리베이터 대결. 저장소 루트에서 python -m demo.dispatch_game.
 
 이 기기 안에서만 열리는 작은 서버(127.0.0.1)를 켜고 브라우저로 화면을 띄운다. 인터넷은 쓰지 않는다.
-  --theme day|hotel|neon   화면 버전
+  --place apt|office|school|valley   처음에 고를 건물 (게임 안에서도 바꿀 수 있다)
   --kiosk                  전체 화면 (LCD용)
-  --gpio                   Raspberry Pi 버튼과 LED
+  --gpio                   Raspberry Pi 버튼, 센서, OLED, LED
   --no-browser             서버만 켜기
 종료: 첫 화면에서 Esc, 또는 창 닫기, 또는 터미널에서 Ctrl+C.
 """
@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -22,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from demo.ai import load_ai
-from demo.game import Game
+from demo.game import PLACES, Game
 from demo.hardware import Hardware
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -30,9 +31,9 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/style.css": ("style.css", "text/css; charset=utf-8"),
          "/themes.css": ("themes.css", "text/css; charset=utf-8"),
          "/art.js": ("art.js", "text/javascript; charset=utf-8"),
+         "/places.js": ("places.js", "text/javascript; charset=utf-8"),
          "/app.js": ("app.js", "text/javascript; charset=utf-8"),
          "/fonts/Jua-Regular.ttf": ("fonts/Jua-Regular.ttf", "font/ttf")}
-THEMES = ("day", "hotel", "neon")
 PRESSES = ("a", "b", "start", "hint", "back", "home")
 TICK_S = 1 / 30.0
 BROWSERS = ("chromium-browser", "chromium", "google-chrome", "chrome", "msedge")
@@ -59,10 +60,14 @@ class App:
             if self.hardware is not None:
                 for name in self.hardware.pressed():
                     self.game.press(name)
+                for name in self.hardware.sensed():
+                    self.game.sense(name)
+                self.game.sensors = self.hardware.readings()
             self.game.tick(dt)
+            snapshot = self.game.snapshot()
             if self.hardware is not None:
-                self.hardware.show(self.game.leds())
-            self.data = json.dumps(self.game.snapshot())
+                self.hardware.show(self.game.leds(), snapshot)
+            self.data = json.dumps(snapshot)
             self.version += 1
             self.changed.notify_all()
             if self.game.quit:
@@ -140,6 +145,17 @@ def make_server(app, port=0):
     return server
 
 
+def keep_screen_on():
+    """시연 중에 화면이 꺼지지 않게 한다. 다시 로그인하거나 재부팅하면 원래대로 돌아간다."""
+    if shutil.which("xset") is None:
+        return
+    for args in (("s", "off"), ("s", "noblank"), ("dpms", "force", "on"), ("-dpms",)):
+        try:
+            subprocess.call(("xset",) + args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            return
+
+
 def open_browser(url, kiosk, profile):
     """전용 창을 띄우고 프로세스를 반환한다. 크롬 계열이 없으면 기본 브라우저로 열고 None."""
     exe = next((p for p in map(shutil.which, BROWSERS) if p), None) or \
@@ -148,7 +164,7 @@ def open_browser(url, kiosk, profile):
         webbrowser.open(url)
         return None
     args = [exe, "--app=" + url, "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
-            "--disable-translate", "--autoplay-policy=no-user-gesture-required", "--window-size=1040,640"]
+            "--disable-translate", "--disable-features=Translate,TranslateUI", "--lang=ko", "--autoplay-policy=no-user-gesture-required", "--window-size=1040,640"]
     if kiosk:
         args += ["--kiosk", "--start-fullscreen", "--noerrdialogs", "--disable-infobars", "--overscroll-history-navigation=0"]
     return subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -156,23 +172,27 @@ def open_browser(url, kiosk, profile):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--theme", choices=THEMES, default="day")
+    parser.add_argument("--place", choices=PLACES, default=PLACES[0])
     parser.add_argument("--kiosk", action="store_true")
     parser.add_argument("--gpio", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=0)
     args = parser.parse_args()
     hardware = Hardware() if args.gpio else None
-    if hardware is not None and hardware.error:
-        print("버튼/LED를 쓸 수 없어 키보드와 터치로 진행합니다:", hardware.error)
-    app = App(Game(load_ai()), hardware)
+    if hardware is not None:
+        for part, error in hardware.errors.items():
+            print("%s 없이 진행합니다: %s" % (part, error), flush=True)
+    app = App(Game(load_ai(), place=args.place), hardware)
+    signal.signal(signal.SIGTERM, lambda *_: app.stopped.set())      # start.sh가 다시 켤 때 브라우저까지 닫고 끝낸다
     server = make_server(app, args.port)
-    url = "http://127.0.0.1:%d/?theme=%s" % (server.server_address[1], args.theme)
+    url = "http://127.0.0.1:%d/" % server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=app.run, daemon=True).start()
     print("게임 주소:", url, flush=True)
     browser, profile = None, tempfile.mkdtemp(prefix="liftmind_")     # 이 게임만 쓰는 브라우저 프로필
     try:
+        if args.kiosk:
+            keep_screen_on()
         if not args.no_browser:
             browser = open_browser(url, args.kiosk, profile)
         while not app.stopped.wait(0.2):

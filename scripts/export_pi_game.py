@@ -20,8 +20,8 @@ NAME = "liftmind_pi_game"
 OUT = os.path.join(ROOT, "dist", NAME)
 LMSIM = ("__init__", "config", "motion", "observation", "policies", "scenario", "sim", "validate",
          "student_features", "mlp", "rollout")
-DEMO = ("ai", "dispatch_game", "game", "hardware", "match", "record", "rounds")
-WEB = ("index.html", "style.css", "themes.css", "art.js", "app.js", "fonts/Jua-Regular.ttf", "fonts/OFL.txt")
+DEMO = ("ai", "dispatch_game", "game", "hardware", "match", "oled", "panel", "record", "rounds")
+WEB = ("index.html", "style.css", "themes.css", "art.js", "places.js", "app.js", "fonts/Jua-Regular.ttf", "fonts/OFL.txt")
 
 
 def main():
@@ -33,7 +33,8 @@ def main():
     files.update({"demo/%s.py" % m: "demo/%s.py" % m for m in DEMO})
     files.update({"demo/web/" + w: "demo/web/" + w for w in WEB})
     files.update({selection: selection, model: model, "deploy/bench_on_pi.py": "bench_on_pi.py",
-                  "deploy/README_GAME.md": "README_GAME.md"})
+                  "deploy/README_GAME.md": "README_GAME.md", "deploy/WIRING.md": "WIRING.md",
+                  "deploy/wiring.png": "wiring.png", "deploy/hw_test.py": "hw_test.py", "deploy/start.sh": "start.sh"})
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     for src, dst in files.items():

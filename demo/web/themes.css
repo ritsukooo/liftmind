@@ -1,31 +1,48 @@
-/* 화면 버전 3가지. 배치와 크기는 같고 색과 재질만 다르다. */
-body{--a:#ff7f2e;--ashade:#c4540f;--b:#2f8dff;--bshade:#155fbd;--bad:#ef4452;--go:#22b573;--goshade:#12804e;--mine:#16935c;--tv:#5a3fc0;--tva:#9a7bff;--tvb:#5b45b8}
+/* 건물 4개의 색과 재질. 배치와 크기는 같다. 손님과 배경 그림은 places.js에 있다. */
+body{--a:#ff7f2e;--ashade:#c4540f;--b:#2f8dff;--bshade:#155fbd;--bad:#ef4452;--go:#22b573;--goshade:#12804e;--mine:#16935c;--tv:#5a3fc0;--tva:#9a7bff;--tvb:#5b45b8;--me:#22b573;--ai:#8e7bff;--hot:linear-gradient(#ffe980,#ffd23f)}
 
-/* 1. 맑은 아파트: 밝고 따뜻한 동네, 은색 스테인리스 문 */
-body[data-theme=day]{--text:#3b2a3f;--sub:#7a6880;--line:#e3d9e6;--strong:#d9481c;--title:#3b2a3f;--titleshade:#fff;--accent:#ffc928;--footc:#fff;
+/* 1. 아파트: 밝고 따뜻한 동네, 은색 스테인리스 문 */
+body[data-theme=apt]{--text:#3b2a3f;--sub:#7a6880;--line:#e3d9e6;--strong:#d9481c;--title:#3b2a3f;--titleshade:#fff;--accent:#ffc928;--footc:#fff;
 --sky:linear-gradient(#7fd3ff,#d8f4ff 62%,#fff3d6);--sun:#ffdf5d;--halo:rgba(255,240,160,.35);--cloud:rgba(255,255,255,.92);--city:#a9dcee;--citywin:#c9ecf7;--ground:#6f8f7a;
 --panel:#fffaf0;--note:#fff0cf;--console:#ffe3b0;--trim:#8d97a6;--frame:linear-gradient(90deg,#b9c2cd,#eef2f6 45%,#aab4c0);--plate:linear-gradient(135deg,#f5f7fa,#c3cbd6);
 --door:linear-gradient(90deg,#aab4c1,#eef2f6 30%,#c5cdd7 55%,#f7f9fb 78%,#a3adba);--doorshine:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,rgba(70,80,100,.05) 1px 3px);--seam:#6b7583;
 --cabin:linear-gradient(#fff3cf,#e9c893);--carpet:#b5524a;--glow:rgba(255,236,160,.75);
---wall:#fff6e6;--edge:#e7835c;--edge2:#b95a39;--roof:#c9573a;--room:linear-gradient(#fffaf0,#ffefd2);--slab:#e2b58a;--hot:linear-gradient(#ffe980,#ffd23f);
---noplate:#e7835c;--notext:#fff;--deco:#d9a877;--deco2:#bfe6f5;--shaft:linear-gradient(90deg,#6d7688,#8c95a7 50%,#6d7688);--guide:#b9c2d0;--cable:#353b49;--me:#22b573;--ai:#8e7bff}
-body[data-theme=day][data-level="1"]{--sky:linear-gradient(#5ec8f2,#c9f2e4 60%,#fff6cf);--city:#8fd0c3;--citywin:#c9f0e2;--sun:#ffd23f}
-body[data-theme=day][data-level="2"]{--sky:linear-gradient(#ff8f6b,#ffc48f 60%,#ffeac4);--city:#c98a8f;--citywin:#ffe08a;--sun:#ff7a45}
+--wall:#fff6e6;--edge:#e7835c;--edge2:#b95a39;--roof:#c9573a;--room:linear-gradient(#fffaf0,#ffefd2);--lobby:linear-gradient(#ffe3c2,#f7cfa0);--slab:#e2b58a;
+--noplate:#e7835c;--notext:#fff;--shaft:linear-gradient(90deg,#6d7688,#8c95a7 50%,#6d7688);--guide:#b9c2d0;--cable:#353b49}
+body[data-theme=apt][data-level="1"]{--sky:linear-gradient(#5ec8f2,#c9f2e4 60%,#fff6cf);--city:#8fd0c3;--citywin:#c9f0e2;--sun:#ffd23f}
+body[data-theme=apt][data-level="2"]{--sky:linear-gradient(#ff8f6b,#ffc48f 60%,#ffeac4);--city:#c98a8f;--citywin:#ffe08a;--sun:#ff7a45}
 
-/* 2. 골드 호텔: 짙은 남색 로비, 황동 문 */
-body[data-theme=hotel]{--text:#f9efd9;--sub:#c4b490;--line:#54496a;--strong:#ffcf6b;--title:#ffe9b8;--titleshade:#2a1c12;--accent:#ffc65a;--footc:#c4b490;
---sky:radial-gradient(circle at 50% 20%,#4b3a6b,#241b3d 60%,#15102a);--sun:#ffe7ad;--halo:rgba(255,220,140,.08);--cloud:rgba(255,255,255,.05);--city:#2d2350;--citywin:#e0b45c;--ground:linear-gradient(#5c2632,#3a1620);
---panel:#33284f;--note:#443663;--console:linear-gradient(#3b2d5a,#251b3d);--trim:#d5a546;--frame:linear-gradient(90deg,#5b4020,#b98a3c 45%,#5b4020);--plate:linear-gradient(135deg,#f3d58e,#b58334);
---door:linear-gradient(90deg,#8f6424,#f0cc7c 30%,#c19142 55%,#ffe6a6 78%,#8a5f20);--doorshine:linear-gradient(transparent 12%,rgba(80,45,5,.35) 12% 13%,transparent 13% 87%,rgba(80,45,5,.35) 87% 88%,transparent 88%),repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 4px);--seam:#5a3b0e;
---cabin:linear-gradient(#ffe7b0,#a8552f);--carpet:#7c1f33;--glow:rgba(255,205,110,.7);
---wall:#f3e3c2;--edge:#c8963c;--edge2:#6b4817;--roof:#e2b557;--room:linear-gradient(#5a4780,#473769);--slab:#c8963c;--hot:linear-gradient(#e8b84f,#b57f27);
---noplate:#d5a546;--notext:#2b1d10;--deco:#8a6a3a;--deco2:#f7d583;--shaft:linear-gradient(90deg,#171126,#2c2245 50%,#171126);--guide:#8a6a35;--cable:#d5a546;--me:#2fbf83;--ai:#a08cff}
+/* 2. 회사: 아침 해가 뜨는 도심, 파란 유리 벽과 짙은 강철 문 */
+body[data-theme=office]{--text:#1f2f4a;--sub:#5d6f8c;--line:#d3dde9;--strong:#1c62c4;--title:#17294a;--titleshade:#fff;--accent:#2f8dff;--footc:#fff;
+--sky:linear-gradient(#86bdf2,#cfe4f7 50%,#ffe3bd);--sun:#fff0b8;--halo:rgba(255,236,180,.4);--cloud:rgba(255,255,255,.85);--city:#6e93bf;--citywin:#b9d6f2;--ground:#4d5a70;
+--panel:#f8fbff;--note:#e3eefb;--console:linear-gradient(#c3d3e6,#a3b7d0);--trim:#4a6388;--frame:linear-gradient(90deg,#2d3c57,#5b7196 45%,#2d3c57);--plate:linear-gradient(135deg,#e8eff8,#a9bbd2);
+--door:linear-gradient(90deg,#34445f,#7d92b3 30%,#4b5e80 55%,#93a7c6 78%,#33425c);--doorshine:linear-gradient(transparent 46%,rgba(255,255,255,.35) 46% 49%,transparent 49%),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 4px);--seam:#1b2639;
+--cabin:linear-gradient(#f1f7ff,#aebfd6);--carpet:#3b5078;--glow:rgba(200,228,255,.85);
+--wall:#e6eef8;--edge:#4a6388;--edge2:#24354f;--roof:#2d3c57;--room:linear-gradient(90deg,rgba(255,255,255,.55) 1px,transparent 1px) 0 0/56px 100%,linear-gradient(#e9f4ff,#c9def3);--lobby:linear-gradient(#f5efe4,#d9cbb3);--slab:#6f87a8;
+--noplate:#24405f;--notext:#fff;--shaft:linear-gradient(90deg,#26334a,#42557a 50%,#26334a);--guide:#7f96b8;--cable:#0f1726}
+body[data-theme=office][data-level="2"]{--sky:linear-gradient(#f2a65e,#ffd9a0 55%,#fff0cf);--city:#7d86ab;--citywin:#ffe9a8;--sun:#fff3c4}
 
-/* 3. 네온 시티: 밤의 초고층 빌딩, 빛나는 유리와 짙은 금속 문 */
-body[data-theme=neon]{--text:#eaf6ff;--sub:#93aacd;--line:#34446b;--strong:#5ff2ff;--title:#fff;--titleshade:#ff3d9a;--accent:#5ff2ff;--footc:#93aacd;--a:#ff8a1f;--b:#1fa2ff;
---sky:linear-gradient(#0c0f2c,#2b1a5a 60%,#83307f);--sun:#ffd1f2;--halo:rgba(255,120,220,.12);--cloud:rgba(160,130,255,.13);--city:#14173d;--citywin:#4ce0f5;--ground:#0b0d24;
---panel:#1b2147;--note:#262f61;--console:linear-gradient(#1d2350,#0f1230);--trim:#37e3f2;--frame:linear-gradient(90deg,#171c42,#333c78 45%,#171c42);--plate:linear-gradient(135deg,#8fa4d8,#4b5a94);
---door:linear-gradient(90deg,#2b3566,#7485c2 30%,#414d86 55%,#93a4de 78%,#283160);--doorshine:linear-gradient(90deg,transparent 46%,rgba(95,242,255,.85) 46% 50%,transparent 50%);--seam:#5ff2ff;
---cabin:linear-gradient(#d9fbff,#6a86d8);--carpet:#3a2a78;--glow:rgba(95,242,255,.7);
---wall:#141938;--edge:#37e3f2;--edge2:#7a2bd0;--roof:#ff3d9a;--room:linear-gradient(#252d5e,#1d2450);--slab:#4656a0;--hot:linear-gradient(#a12b8f,#6b2aa3);
---noplate:#0c0f2c;--notext:#5ff2ff;--deco:#47559c;--deco2:#7a4bd0;--shaft:linear-gradient(90deg,#090b1f,#171c42 50%,#090b1f);--guide:#4d5fae;--cable:#37e3f2;--me:#19c98b;--ai:#b05cff}
+/* 3. 학교: 벚꽃 핀 봄날, 붉은 벽돌과 초록 문 */
+body[data-theme=school]{--text:#3d2b2b;--sub:#80655f;--line:#ecdcd2;--strong:#c23f6b;--title:#4a2734;--titleshade:#fff;--accent:#ff7ba8;--footc:#fff;
+--sky:linear-gradient(#a6e0ff,#f3f5ff 48%,#ffe0ec);--sun:#fff2b0;--halo:rgba(255,240,190,.4);--cloud:rgba(255,255,255,.95);--city:#e7a78f;--citywin:#fff0d6;--ground:#5f9a62;
+--panel:#fffdf7;--note:#ffeaf1;--console:linear-gradient(#e3bd8a,#cf9f66);--trim:#9a6a3c;--frame:linear-gradient(90deg,#8a5a3c,#c9935f 45%,#8a5a3c);--plate:linear-gradient(135deg,#f9efdc,#dcbf93);
+--door:linear-gradient(90deg,#2f6b4f,#63a583 30%,#3f7d5c 55%,#74b594 78%,#2c6349);--doorshine:linear-gradient(transparent 70%,rgba(255,255,255,.28) 70% 72%,transparent 72% 76%,rgba(255,255,255,.28) 76% 78%,transparent 78%);--seam:#1e4533;
+--cabin:linear-gradient(#fff6e0,#dcb583);--carpet:#4f8f6a;--glow:rgba(255,244,200,.8);
+--wall:#fff4e2;--edge:#c46a4a;--edge2:#8a4028;--roof:#3f7d5c;--room:linear-gradient(transparent 62%,#e3cfa6 62% 66%,#f3e2bf 66%),#fffaec;--lobby:linear-gradient(transparent 62%,#b98a52 62% 66%,#dbb27d 66%),#ffe9ef;--slab:#b5654a;
+--noplate:#2f6b4f;--notext:#fff;--shaft:linear-gradient(90deg,#8a4a34,#ad6348 50%,#8a4a34);--guide:#e0ab8f;--cable:#4a2418}
+body[data-theme=school][data-level="2"]{--sky:linear-gradient(#ffc9a8,#ffe9d6 50%,#ffd6e4);--sun:#ffb45e}
+
+/* 4. 실리콘밸리: 노을 진 캘리포니아, 통유리와 LED */
+body[data-theme=valley]{--text:#2b2348;--sub:#6d6390;--line:#ddd6ee;--strong:#c2308a;--title:#fff;--titleshade:#5a1f6b;--accent:#22d3c5;--footc:#ffd9e8;
+--sky:linear-gradient(#2a2a72,#8d3b8f 52%,#ff8a70);--sun:#ffcf7a;--halo:rgba(255,170,120,.22);--cloud:rgba(255,190,220,.28);--city:#4a2f6b;--citywin:#ffd08a;--ground:#2b1c40;
+--panel:#fbf8ff;--note:#f1e9ff;--console:linear-gradient(#3a2f6b,#221b45);--trim:#22d3c5;--frame:linear-gradient(90deg,#e9e6f5,#fff 45%,#d6d0ea);--plate:linear-gradient(135deg,#fff,#d9d2ee);
+--door:linear-gradient(115deg,#9fdff2,#d8f6ff 28%,#8fd0ea 46%,#c9f1fd 70%,#86c8e4);--doorshine:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 30% 37%,transparent 37% 42%,rgba(255,255,255,.55) 42% 45%,transparent 45%);--seam:#22d3c5;
+--cabin:linear-gradient(#fff,#cfc6ea);--carpet:#6a4fc0;--glow:rgba(120,245,235,.85);
+--wall:#fff;--edge:#22d3c5;--edge2:#6a4fc0;--roof:#ff6b9a;--room:linear-gradient(transparent 84%,#ddb27a 84%),linear-gradient(90deg,#fff,#eee9fb);--lobby:linear-gradient(transparent 84%,#ddb27a 84%),linear-gradient(90deg,#ffe1ee,#d9f7f5);--slab:#8d7fc0;
+--noplate:#2b2350;--notext:#7df9ff;--shaft:linear-gradient(90deg,#2b2350,#4a3f86 50%,#2b2350);--guide:#22d3c5;--cable:#7df9ff}
+body[data-theme=valley][data-level="2"]{--sky:linear-gradient(#15153f,#4b2a7d 55%,#d4567f);--sun:#fff0d0}
+
+/* 첫 화면의 큰 문에만 붙는 장식 */
+body[data-theme=school] .big .door.l:after{content:"동아리 모집";position:absolute;left:14px;top:96px;width:62px;padding:12px 4px 8px;background:#fff3a8;color:#c23f6b;font-size:20px;line-height:24px;text-align:center;transform:rotate(-5deg);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+body[data-theme=office] .big .door.r:after{content:"정숙";position:absolute;left:22px;top:110px;width:50px;height:30px;border-radius:5px;background:#f8fbff;color:#24405f;font-size:20px;line-height:33px;text-align:center}
+body[data-theme=valley] .lift.big{box-shadow:0 0 0 4px #22d3c5,0 0 34px 8px rgba(34,211,197,.6)}
