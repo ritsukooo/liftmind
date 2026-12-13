@@ -106,7 +106,8 @@ python scripts\check_py37_compat.py
 - [x] 학생 MLP v2 학습·소규모 비교
 - [x] Pi 배포 묶음 준비 (pickle 없는 .npz 모델, Python 3.7 / NumPy 1.16 호환 추론 코드, PC 사전 검사 통과)
 - [x] 배차 대결 게임 (PC에서 확인, 화면 3종)
-- [ ] **실제 Raspberry Pi 4B에서의 추론 검증과 게임 실행** (미완료)
+- [x] Raspberry Pi에서 학생 MLP 추론(결정 1회 중앙값 0.82ms, 60회)과 게임 진행 확인. 화면은 PC 브라우저로 봄
+- [ ] Raspberry Pi 추론 정확도 검사(`check_on_pi.py`)와 교사 속도 측정 (미완료)
 - [ ] **LCD 시연, GPIO 버튼·LED** (코드 준비, 실제 부품으로는 미확인)
 
 ## 알려진 한계
