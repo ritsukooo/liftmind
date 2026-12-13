@@ -22,8 +22,8 @@ lmsim/        시뮬레이터와 정책
   student_features.py, mlp.py                      학생 MLP 입력 특징, NumPy MLP
 scripts/      실험 실행 스크립트 (보정, 선택, 최종 시험, MLP, Pi 내보내기, 진단)
 tests/        단위·회귀 테스트
-demo/         사람 vs AI 배차 대결 게임 (실행 방법은 아래 6번, 화면 설계는 docs/game_ui.md)
-deploy/       Raspberry Pi 추론 코드, 기기 검사 스크립트, 전송·실행 절차 (README_PI.md)
+demo/         사람 vs AI 배차 대결 게임과 AI 배차기 (실행 방법은 아래 6번, 화면 설계는 docs/game_ui.md)
+deploy/       Raspberry Pi 추론 코드, 기기 검사, 전송·실행 절차 (README_PI.md), 부품 배선 (WIRING.md)
 results/      사전 등록 절차로 얻은 실험 결과와 모델 가중치 (수정하지 않는 기록)
 docs/experiment_log.md   사전 등록 내용, 결정, 결과 전체 기록
 ```
@@ -53,9 +53,10 @@ python scripts\mlp_data.py val2
 .venv\Scripts\python.exe scripts\export_pi_model.py
 python scripts\check_py37_compat.py
 
-# 6) 배차 대결 게임 (화면 버전: day, hotel, neon)과 Pi용 게임 묶음
-.venv\Scripts\python.exe -m demo.dispatch_game --theme day
+# 6) 배차 대결 게임 (건물: apt, office, school, valley)과 Pi용 게임 묶음
+.venv\Scripts\python.exe -m demo.dispatch_game --place apt
 .venv\Scripts\python.exe scripts\export_pi_game.py
+.venv\Scripts\python.exe scripts\check_demo.py            # 테스트, 문서 표현, Pi 묶음 실행까지 한 번에 검사
 ```
 
 - 보정, 선택, 최종 시험, MLP 비교 스크립트는 **사전 등록 결과를 고정**하기 위해, `results/`에 결과가 있으면 실행을 거부한다.
@@ -105,10 +106,11 @@ python scripts\check_py37_compat.py
 - [x] 봉인 최종 시험 (공식 미통과, 7.00% / 목표 8%)
 - [x] 학생 MLP v2 학습·소규모 비교
 - [x] Pi 배포 묶음 준비 (pickle 없는 .npz 모델, Python 3.7 / NumPy 1.16 호환 추론 코드, PC 사전 검사 통과)
-- [x] 배차 대결 게임 (PC에서 확인, 화면 3종)
+- [x] 배차 대결 게임 (건물 4종, PC에서 확인)
 - [x] Raspberry Pi에서 학생 MLP 추론(결정 1회 중앙값 0.82ms, 60회)과 게임 진행 확인. 화면은 PC 브라우저로 봄
 - [ ] Raspberry Pi 추론 정확도 검사(`check_on_pi.py`)와 교사 속도 측정 (미완료)
-- [ ] **LCD 시연, GPIO 버튼·LED** (코드 준비, 실제 부품으로는 미확인)
+- [x] Pi에 연결한 7인치 LCD에서 게임과 AI 배차기 화면 확인 (2026-12-14, 조작은 노트북으로)
+- [ ] **버튼, 초음파, 빛 센서, OLED, LED** (코드 준비, 가짜 부품으로만 시험, 실제 부품으로는 미확인)
 
 ## 알려진 한계
 - 교통은 합성 데이터이고, 교사는 패턴별 출발·목적 분포를 알고 있다고 가정한다 (낙관적일 수 있음).
