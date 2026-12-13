@@ -24,14 +24,14 @@ python3 -m demo.dispatch_game --kiosk                 # 터치와 키보드
 python3 -m demo.dispatch_game --kiosk --gpio          # 버튼과 LED까지
 python3 -m demo.dispatch_game --kiosk --theme hotel   # 화면 버전: day, hotel, neon
 ```
-종료: Esc를 누르면 첫 화면, 첫 화면에서 한 번 더 누르면 종료.
+종료: 첫 화면에서 Esc. 게임 중 Esc는 멈춤이고, 한 번 더 누르면 첫 화면으로 간다.
 
 ## 4. 조작
 | 동작 | 키보드 | 터치 | 버튼 (BCM / 보드 핀) |
 |---|---|---|---|
 | A 보내기, 왼쪽 | A, ← | A 버튼 | GPIO 5 / 29 |
 | B 보내기, 오른쪽 | B, → | B 버튼 | GPIO 6 / 31 |
-| 준비, 시작 | 스페이스, Enter | 초록 버튼 | GPIO 13 / 33 |
+| 준비, 시작, **게임 중 멈춤** | 스페이스, Enter | 초록 버튼, 멈춤 버튼 | GPIO 13 / 33 |
 | 힌트 | H | 힌트 버튼 | GPIO 19 / 35 |
 | 화면 버전, 소리 | T, M | - | - |
 

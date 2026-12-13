@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const THEMES = [['day', '맑은 아파트'], ['hotel', '골드 호텔'], ['neon', '네온 시티']];
-const FLOORS = 10, ROW = 40;
+const FLOORS = 10, ROW = 39;
 let theme = 'day';
 let snap = null, shown = null, moving = false, muted = false;
 
@@ -64,12 +64,13 @@ addEventListener('pointerdown', e => {
 addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------------------------------------------------------------- 엘리베이터 부품
-function cabin(letter) {
-  return `<div class="inside"><i class="lamp"></i><i class="rail"></i><div class="riders"></div></div>
-    <i class="door l"></i><i class="door r"></i><div class="sign"><b>${letter}</b><span></span></div>`;
+const CABIN = '<div class="inside"><i class="lamp"></i><i class="rail"></i></div><div class="riders"></div><i class="door l"></i><i class="door r"></i>';
+// 엘리베이터 옆 표시판: 이름과 방향, 탄 사람 / 정원
+function plate(letter, dir, n, cap) {
+  return `<p><b>${letter}</b>${dir ? arrow(dir) : ''}</p><em class="${n >= cap ? 'max' : n ? 'some' : ''}">${n >= cap ? '만원' : n ? `${n}/${cap}명` : '빈 차'}</em>`;
 }
 function bigLift(el, letter, pids) {
-  el.innerHTML = `<div class="plate">${letter}</div><div class="digits"><span>1</span></div><div class="frame">${cabin(letter)}</div>`;
+  el.innerHTML = `<div class="plate">${letter}</div><div class="digits"><span>1</span></div><div class="frame">${CABIN}</div>`;
   el.querySelector('.riders').innerHTML = pids.map(p => person(p, 0)).join('');
   el.classList.add('car' + letter);
 }
@@ -91,28 +92,28 @@ $('city').innerHTML = [60, 130, 84, 170, 110, 150, 72, 190, 120, 96, 160, 78, 14
 
 // ---------------------------------------------------------------- 게임 건물
 class Building {
-  constructor(el, w, shaft) {
-    this.el = el; this.room = w - shaft * 2 - 8;
+  constructor(el, w, shaft, floors) {
+    this.el = el; this.floors = floors; this.room = w - shaft * 2 - 8;
     this.people = {}; this.tags = {};
     let html = '<div class="roof"></div>';
-    for (let f = FLOORS; f >= 1; f--) {
-      html += `<div class="floor f${f}" style="top:${(FLOORS - f) * ROW}px"><b class="no">${f}</b><i class="deco d${f % 4}"></i></div>`;
+    for (let f = floors; f >= 1; f--) {
+      html += `<div class="floor f${f}" style="top:${(floors - f) * ROW}px"><b class="no">${f}</b><i class="deco d${f % 4}" style="left:${this.room - 34}px"></i></div>`;
     }
     html += [0, 1].map(i => `<div class="shaft s${'ab'[i]}" style="left:${this.room + 4 + i * (shaft + 4)}px;width:${shaft}px">
-      ${Array.from({length: FLOORS}, (_, j) => `<i class="dot" style="top:${(FLOORS - 1 - j) * ROW + 15}px"></i>`).join('')}
-      <div class="cable"></div><div class="lift car${'AB'[i]}">${cabin('AB'[i])}</div></div>`).join('');
+      <div class="cable"></div>${Array.from({length: floors}, (_, j) => `<i class="exit" style="top:${(floors - 1 - j) * ROW + 5}px"></i>`).join('')}
+      <div class="lift car${'AB'[i]}"><div class="plate"></div><div class="cab">${CABIN}</div></div></div>`).join('');
     el.innerHTML = html;
     this.cars = Array.from(el.querySelectorAll('.lift')).map(e => ({
-      el: e, cable: e.parentNode.querySelector('.cable'), dots: e.parentNode.querySelectorAll('.dot'),
+      el: e, cable: e.parentNode.querySelector('.cable'), exits: e.parentNode.querySelectorAll('.exit'),
       l: e.querySelector('.door.l'), r: e.querySelector('.door.r'), riders: e.querySelector('.riders'),
-      sign: e.querySelector('.sign span'), pos: null, door: 0, key: ''}));
+      plate: e.querySelector('.plate'), pos: null, door: 0, key: ''}));
   }
   clear() {
     Object.values(this.people).concat(Object.values(this.tags)).forEach(x => x.el.remove());
     this.people = {}; this.tags = {};
     this.cars.forEach(c => { c.pos = null; c.key = ''; c.lastDoor = undefined; c.riders.innerHTML = ''; });
   }
-  render(side, call, mine) {
+  render(side, call, mine, cap) {
     const seen = {}, seenTags = {}, rows = {};
     side.waiting.forEach(p => {
       const row = rows[p.floor] = rows[p.floor] || {};
@@ -120,7 +121,7 @@ class Building {
     });
     for (const f in rows) {
       const groups = [1, -1].filter(d => rows[f][d]), n = groups.reduce((s, d) => s + rows[f][d].length, 0);
-      const step = Math.min(39, (this.room - 42 - groups.length * 28) / n);
+      const step = Math.min(39, (this.room - 52 - groups.length * 28) / n);
       let x = 40;
       groups.forEach(d => {
         const list = rows[f][d], car = list[0].car, key = f + '/' + d;
@@ -135,7 +136,7 @@ class Building {
           t.el.className = 'tag ' + (car === null ? 'ask' : 'ab'[car]);
           t.el.innerHTML = arrow(d) + `<b>${car === null ? '?' : 'AB'[car]}</b>`;
         }
-        t.el.style.transform = `translate(${x}px,${(FLOORS - f) * ROW + 4}px)`;
+        t.el.style.transform = `translate(${x}px,${(this.floors - f) * ROW + 4}px)`;
         x += 28;
         list.forEach(p => {
           seen[p.pid] = true;
@@ -150,7 +151,7 @@ class Building {
             o.mood = p.mood; o.el.innerHTML = person(p.pid, p.mood);
           }
           o.el.classList.toggle('calling', !!call && call.pid === p.pid);
-          o.el.style.transform = `translate(${x}px,${(FLOORS - f) * ROW - 10}px)`;
+          o.el.style.transform = `translate(${x}px,${(this.floors - f) * ROW - 11}px)`;
           x += step;
         });
       });
@@ -174,29 +175,38 @@ class Building {
       if (key !== car.key) {
         car.key = key;
         car.riders.innerHTML = c.riders.slice(-3).map(r => person(r.pid, r.mood)).join('');
+        car.el.classList.toggle('full', c.riders.length > 0);      // 손님이 있으면 유리문
       }
-      html(car.sign, (c.dir ? arrow(c.dir) : '') + (c.riders.length ? `<em>${c.riders.length}명</em>` : ''));
-      car.dots.forEach((d, j) => d.classList.toggle('on', c.calls.indexOf(j + 1) >= 0));
+      html(car.plate, plate('AB'[i], c.dir, c.riders.length, cap));
+      const exits = {};
+      c.exits.forEach(([f, n]) => { exits[f] = n; });
+      car.exits.forEach((e, j) => {
+        const n = exits[j + 1];
+        e.classList.toggle('on', !!n);
+        html(e, n ? `${n}명 내려요` : '');
+      });
     });
   }
   frame(k) {
     this.cars.forEach(c => {
       if (c.pos === null) return;
       c.pos += (c.target - c.pos) * k; c.door += (c.doorTarget - c.door) * k;
-      const y = (FLOORS - c.pos) * ROW;
+      const y = (this.floors - c.pos) * ROW;
       c.el.style.transform = `translateY(${y.toFixed(2)}px)`;
-      c.cable.style.transform = `scaleY(${((y + 2) / (FLOORS * ROW)).toFixed(4)})`;
+      c.cable.style.transform = `scaleY(${((y + 2) / (this.floors * ROW)).toFixed(4)})`;
       c.l.style.transform = `translateX(${(-92 * c.door).toFixed(1)}%)`;
       c.r.style.transform = `translateX(${(92 * c.door).toFixed(1)}%)`;
     });
   }
 }
-const me = new Building($('bme'), 588, 74), ai = new Building($('bai'), 380, 62);
+const me = new Building($('bme'), 596, 124, FLOORS), ai = new Building($('bai'), 440, 102, FLOORS);
+const demo = new Building($('gdemo'), 366, 124, 6);
 let lastFrame = performance.now();
 function loop(now) {
   const dt = Math.min(0.1, Math.max(0, now - lastFrame) / 1000);
   lastFrame = now;
   if (shown === 'play') { const k = 1 - Math.exp(-dt * 16); me.frame(k); ai.frame(k); }
+  if (shown === 'guide') drawDemo(1 - Math.exp(-dt * 16));
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -222,6 +232,55 @@ function drawLevel(s) {
   Array.from($('cards').children).forEach((e, i) => e.classList.toggle('on', i === s.level));
 }
 
+// 게임 방법: 2, 3쪽은 실제 게임과 같은 그림으로 짧은 장면을 되풀이해 보여준다
+const GUIDE = ['내 아파트 vs AI 아파트', '손님이 부르면 A나 B를 보내요', '엘리베이터 읽는 법'];
+const tagOf = (cls, text) => `<div class="tag ${cls}">${arrow(-1)}<b>${text}</b></div>`;
+const LEGEND = [null, [
+  [tagOf('ask', '?'), '<b>아래로 가고 싶은 손님</b>누가 갈지 아직 몰라요'],
+  ['<b class="k a">A</b>', '<b>A나 B를 골라요</b>5초가 지나면 가까운 차가 가요'],
+  [tagOf('a', 'A'), '<b>A가 태우러 가는 중</b>색과 글자로 담당을 알려줘요'],
+  ['<i class="clock"></i>', '<b>고르는 동안은 시간 정지</b>AI도 함께 멈춰요'],
+], [
+  [`<div class="plate carA">${plate('A', -1, 2, 8)}</div>`, '<b>내려가는 중, 2명 탔어요</b>정원은 8명이에요'],
+  ['<i class="exit on">1명 내려요</i>', '<b>손님이 내릴 층</b>지나가는 길에 멈춰요'],
+  [`<div class="plate carB">${plate('B', 0, 0, 8)}</div>`, '<b>비어서 쉬는 중</b>바로 출발할 수 있어요'],
+  ['<b class="k s">팁</b>', '<b>가까워도 늦을 수 있어요</b>반대로 가는 차는 돌아와야 해요'],
+]];
+html($('g0me'), person(0, 0)); html($('g0ai'), robot('happy'));
+let guidePage = -1, demoStart = 0;
+function drawGuide(s) {
+  if (guidePage === s.page) return;
+  guidePage = s.page; demoStart = performance.now();
+  demo.clear();
+  html($('guideTitle'), GUIDE[s.page]);
+  html($('guideNext'), s.page === GUIDE.length - 1 ? '알겠어요!' : '다음');
+  $('guide').dataset.page = s.page;
+  if (LEGEND[s.page]) html($('legend'), LEGEND[s.page].map(([icon, text]) => `<li><span>${icon}</span><p>${text}</p></li>`).join(''));
+}
+const ramp = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
+function drawDemo(k) {
+  if (!guidePage) return;
+  const t = (performance.now() - demoStart) / 1000 % 10, rider = [{pid: 0, mood: 0}];
+  const b = {pos: 6, door: 0, dir: 0, riders: [], exits: []};
+  let a, waiting = [], call = null;
+  if (guidePage === 1) {        // 4층 손님을 A가 태워 1층으로
+    const sent = t > 2.8, on = t > 6;
+    a = {pos: 2 + 2 * ramp(t, 2.8, 5) - 3 * ramp(t, 7, 9.2), door: ramp(t, 5, 5.5) - ramp(t, 6.4, 6.9) + ramp(t, 9.2, 9.6),
+      dir: on ? -1 : sent ? 1 : 0, riders: on ? rider : [], exits: on ? [[1, 1]] : []};
+    if (!on) waiting = [{pid: 0, floor: 4, dir: -1, car: sent ? 0 : null, mood: 0}];
+    if (!sent) call = {floor: 4, pid: 0};
+  } else {                      // 2명이 타고 내려가며 3층과 1층에서 한 명씩 내린다
+    const one = t > 4.4;
+    a = {pos: 6 - 3 * ramp(t, 1, 3.4) - 2 * ramp(t, 6, 7.4), door: ramp(t, 3.4, 3.9) - ramp(t, 5.2, 5.7) + ramp(t, 7.4, 7.9),
+      dir: -1, riders: (one ? [] : [{pid: 7, mood: 0}]).concat(t > 8.6 ? [] : rider), exits: (one ? [] : [[3, 1]]).concat(t > 8.6 ? [] : [[1, 1]])};
+    b.pos = 4;
+  }
+  if (t < demo.last) demo.clear();       // 처음으로 돌아갈 때 이어서 움직이지 않게 한다
+  demo.last = t;
+  demo.render({waiting, cars: [a, b]}, call, false, 8);
+  demo.frame(k);
+}
+
 function drawReady(s) {
   ['a', 'b'].forEach(k => {
     const e = document.querySelector('.switch.' + k);
@@ -240,10 +299,11 @@ function drawPlay(s) {
   if (memo.round !== m.round) {
     memo = {round: m.round, combo: 0, aiN: 0, call: '', count: 0};
     me.clear(); ai.clear();
-    $('aiBubble').classList.remove('show'); $('combo').classList.remove('show');
+    html($('aiBubble'), 'AI도 같은 손님을 기다려요'); $('combo').classList.remove('show');
     html($('aiFace'), robot('calm'));
   }
-  me.render(m.me, m.call, true); ai.render(m.ai, null, false);
+  me.render(m.me, m.call, true, m.capacity); ai.render(m.ai, null, false, m.capacity);
+  $('paused').classList.toggle('show', s.paused);
   html($('meScore'), secs(m.me.score)); html($('aiScore'), secs(m.ai.score));
   html($('meAngry'), m.me.angry ? `화남 ${m.me.angry}` : ''); html($('aiAngry'), m.ai.angry ? `화남 ${m.ai.angry}` : '');
   const gap = m.ai.score - m.me.score, lead = Math.abs(gap) < 0.05 ? 'even' : gap > 0 ? 'me' : 'ai';
@@ -258,7 +318,7 @@ function drawPlay(s) {
     const p = m.aiPick, c = 'AB'[p.car], sure = percent(p.sure);
     const line = p.sure > 0.9 ? pick([`${p.floor}층은 당연히 ${c}!`, `${p.floor}층? ${c} 출동!`])
       : p.sure > 0.7 ? pick([`${p.floor}층엔 ${c}가 좋겠어`, `흠, ${p.floor}층은 ${c}로!`]) : pick([`${p.floor}층은… ${c}?`, `고민되지만 ${c}!`]);
-    html($('aiBubble'), `${line}<small>확신 ${sure}%</small>`);
+    html($('aiBubble'), `<b>${line}</b><small>확신 ${sure}%</small>`);
     html($('aiFace'), robot(p.sure < 0.7 ? 'think' : lead === 'me' ? 'sad' : lead === 'ai' ? 'happy' : 'calm'));
     replay($('aiBubble'), 'show');
   }
@@ -322,7 +382,7 @@ function drawResult(s) {
   setTimeout(won ? SOUND.win : SOUND.lose, 700);
 }
 
-const DRAW = {title: () => {}, level: drawLevel, ready: drawReady, play: drawPlay, result: drawResult};
+const DRAW = {title: () => {}, guide: drawGuide, level: drawLevel, ready: drawReady, play: drawPlay, result: drawResult};
 const screenOf = state => state === 'count' ? 'play' : state;
 
 // ---------------------------------------------------------------- 화면 전환: 엘리베이터 문이 닫혔다가 열린다
@@ -331,7 +391,7 @@ function show(name) {
   document.querySelectorAll('.screen').forEach(e => e.classList.toggle('on', e.id === name));
   document.body.dataset.screen = name;
 }
-const PLATE = {title: '1', level: '2', ready: '3', play: '4', result: '10'};
+const PLATE = {title: '1', guide: '2', level: '3', ready: '4', play: '5', result: '10'};
 function travel() {
   moving = true;
   $('doors').querySelector('.lintel b').textContent = PLATE[screenOf(snap.state)];

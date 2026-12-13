@@ -1,7 +1,7 @@
 """화면 흐름과 입력 처리 (화면 그리기 없음). 화면에는 snapshot()의 값만 전달한다.
 
-title -> level -> ready -> count -> play -> result
-입력 이름: a, b, start, hint, home (키보드, 터치, 버튼 공통)
+title -> guide -> level -> ready -> count -> play -> result
+입력 이름: a, b, start, hint, home (키보드, 터치, 버튼 공통). 게임 중 start와 home은 일시정지다.
 """
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from lmsim.sim import CLOSING, DWELL, MOVING, OPENING
 
 COUNT_S = 4.0      # 화면 전환 1초 + 3, 2, 1
 LOCK_S = 0.9       # 화면 전환(문 닫힘/열림) 동안 입력을 무시하는 시간
+SHORT_LOCK_S = 0.3 # 설명을 넘기거나 일시정지한 직후, 겹쳐 누른 입력을 무시하는 시간
+PAGES = 3          # 게임 방법 쪽수
 
 
 def car_position(car, now):
@@ -51,23 +53,32 @@ class Game:
         self.match = self.result = None
         self.tested = {"a": False, "b": False}
         self.countdown = 0.0
+        self.page = 0
+        self.paused = False
         self.quit = False
         self.go("title")
 
     def go(self, state):
-        self.state, self.lock = state, LOCK_S
+        self.state, self.lock, self.paused = state, LOCK_S, False
 
     def press(self, name):
         if self.lock > 0:
             return
-        if name == "home":
+        if self.paused:
+            self._press_paused(name)
+        elif self.state in ("count", "play") and name in ("start", "home"):
+            self.paused, self.lock = True, SHORT_LOCK_S
+        elif name == "home":
             if self.state == "title":
                 self.quit = True
             else:
                 self.go("title")
         elif self.state == "title":
             if name in ("a", "b", "start"):
-                self.go("level")
+                self.page = 0
+                self.go("guide")
+        elif self.state == "guide":
+            self._press_guide(name)
         elif self.state == "level":
             if name in ("a", "b"):
                 self.level = (self.level + (1 if name == "b" else -1)) % len(self.levels)
@@ -92,6 +103,25 @@ class Game:
             elif name == "start":
                 self.go("title")
 
+    def _press_guide(self, name):
+        """A 이전, 준비 다음, B 건너뛰기."""
+        page = self.page + {"a": -1, "start": 1}.get(name, 0)
+        if name == "b" or page == PAGES:
+            self.go("level")
+        elif page < 0:
+            self.go("title")
+        elif page != self.page:
+            self.page, self.lock = page, SHORT_LOCK_S
+
+    def _press_paused(self, name):
+        """준비 계속, A 같은 판 처음부터, B나 Esc 그만하기."""
+        if name == "start":
+            self.paused, self.lock = False, SHORT_LOCK_S
+        elif name == "a":
+            self.start(again=True)
+        elif name in ("b", "home"):
+            self.go("title")
+
     def start(self, again):
         """again이면 방금 한 판을 다시, 아니면 직전과 다른 판을 고른다."""
         level = self.levels[self.level]
@@ -107,6 +137,8 @@ class Game:
 
     def tick(self, dt):
         self.lock = max(0.0, self.lock - dt)
+        if self.paused:
+            return
         if self.state == "count":
             self.countdown -= dt
             if self.countdown <= 0:
@@ -142,6 +174,7 @@ class Game:
     def snapshot(self):
         best = record.load(self.record_path)
         out = {"state": self.state, "level": self.level, "tested": self.tested,
+               "page": self.page, "paused": self.paused,
                "levels": [{"id": k, "name": LEVELS[k][0], "best": best.get(k)} for k in self.levels]}
         if self.match is not None and self.state in ("count", "play", "result"):
             out["countdown"] = max(0.0, self.countdown)
@@ -154,7 +187,7 @@ class Game:
         m = self.match
         mine, theirs = m.scores()
         out = {"round": self.n_round, "me": self._side(m.human, mine), "ai": self._side(m.ai, theirs),
-               "combo": m.combo, "hints": m.hints_left, "maxHints": HINTS, "nPicks": len(m.log),
+               "combo": m.combo, "hints": m.hints_left, "maxHints": HINTS, "capacity": C.CAPACITY, "nPicks": len(m.log),
                "call": None, "hint": None, "pick": None, "aiPick": None}
         if m.call is not None:
             floor, direction = m.call.new_call
@@ -181,7 +214,10 @@ class Game:
             waiting += [{"pid": pid, "floor": floor, "dir": direction, "car": owner,
                          "mood": mood(m.wait_of(sim.pax[pid]))} for pid in queue]
         cars = [{"pos": round(car_position(c, m.clock), 3), "door": round(door_opening(c, m.clock), 3),
-                 "floor": c.floor, "dir": c.direction, "calls": sorted(c.car_calls),
+                 "dir": c.direction,
+                 # 내릴 층과 인원. 지금 타는 중이라 아직 누르지 않은 층도 탄 사람 기준으로 보인다
+                 "exits": [[f, sum(sim.pax[pid].dest == f for pid in c.onboard)]
+                           for f in sorted({sim.pax[pid].dest for pid in c.onboard})],
                  "riders": [{"pid": pid, "mood": mood(m.wait_of(sim.pax[pid]))} for pid in c.onboard]}
                 for c in sim.cars]
         return {"score": score, "angry": m.n_angry(sim), "cars": cars, "waiting": waiting}

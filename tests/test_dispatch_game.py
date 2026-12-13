@@ -35,7 +35,7 @@ class GameCase(unittest.TestCase):
             self.game.tick(1.0)       # 화면 전환 잠금 해제
 
     def start(self):
-        self.go("start", "start", "a", "b", "start")
+        self.go("start", "b", "start", "a", "b", "start")
         while self.game.state == "count":
             self.game.tick(0.1)
 
@@ -53,6 +53,10 @@ class TestFlow(GameCase):
     def test_screens(self):
         self.assertEqual(self.game.state, "title")
         self.go("start")
+        self.assertEqual((self.game.state, self.game.page), ("guide", 0))
+        self.go("start", "start", "a")
+        self.assertEqual((self.game.state, self.game.page), ("guide", 1))
+        self.go("start", "start")
         self.assertEqual(self.game.state, "level")
         self.go("b", "b", "b", "a")
         self.assertEqual(self.game.level, 2)
@@ -63,6 +67,8 @@ class TestFlow(GameCase):
         self.go("b", "start")
         self.assertEqual(self.game.state, "count")
         self.go("home")
+        self.assertTrue(self.game.paused)
+        self.go("home")
         self.assertEqual(self.game.state, "title")
         self.assertFalse(self.game.quit)
         self.go("home")
@@ -71,7 +77,40 @@ class TestFlow(GameCase):
     def test_input_is_ignored_during_transition(self):
         self.game.press("start")
         self.game.press("start")      # 두 번 눌러도 한 화면만 넘어간다
+        self.assertEqual((self.game.state, self.game.page), ("guide", 0))
+
+    def test_guide_can_be_skipped_or_left(self):
+        self.go("start", "a")
+        self.assertEqual(self.game.state, "title")
+        self.go("start", "b")
         self.assertEqual(self.game.state, "level")
+
+    def test_pause_stops_everything(self):
+        self.start()
+        while self.game.match.call is None:
+            self.game.tick(0.05)
+        m, first = self.game.match, self.game.round
+        self.go("start")
+        self.assertTrue(self.game.snapshot()["paused"])
+        before = (m.clock, m.time_left, len(m.log))
+        for _ in range(100):
+            self.game.tick(0.1)
+        self.game.press("hint")
+        self.assertEqual((m.clock, m.time_left, len(m.log)), before)
+        self.assertIsNone(m.hint)
+        self.go("start")                          # 계속: 같은 판이 이어진다
+        self.assertFalse(self.game.paused)
+        self.assertIs(self.game.match, m)
+        self.assertLess(m.time_left, before[1])
+        self.go("start", "a")                     # 멈추고 같은 판 처음부터
+        self.assertEqual((self.game.state, self.game.round, self.game.paused), ("count", first, False))
+        self.assertIsNot(self.game.match, m)
+        self.go("start")                          # 카운트다운도 멈춘다
+        left = self.game.countdown
+        self.game.tick(5.0)
+        self.assertEqual((self.game.state, self.game.countdown), ("count", left))
+        self.go("b")
+        self.assertEqual((self.game.state, self.game.quit), ("title", False))
 
     def test_result_choices(self):
         self.start()
@@ -101,6 +140,7 @@ class TestFlow(GameCase):
                 inside = sum(len(c["riders"]) for c in side["cars"])
                 self.assertEqual(sim.n_arrived, len(side["waiting"]) + inside + sim.n_done)
                 for c in side["cars"]:
+                    self.assertEqual(sum(n for _, n in c["exits"]), len(c["riders"]))
                     self.assertTrue(1 <= c["pos"] <= 10 and 0 <= c["door"] <= 1)
             if snap["call"] is None:      # 배차를 마쳤으면 모든 손님에게 담당 차가 있다
                 self.assertTrue(all(p["car"] is not None for p in snap["me"]["waiting"]))
@@ -144,7 +184,7 @@ class TestServer(GameCase):
         self.assertEqual(self.ask("POST", "/press/reboot", as_json)[0], 404)
         self.assertEqual(self.game.state, "title")
         self.assertEqual(self.ask("POST", "/press/start", as_json)[0], 200)
-        self.assertEqual(self.game.state, "level")
+        self.assertEqual(self.game.state, "guide")
 
 
 if __name__ == "__main__":

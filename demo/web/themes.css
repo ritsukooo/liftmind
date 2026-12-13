@@ -1,5 +1,5 @@
 /* 화면 버전 3가지. 배치와 크기는 같고 색과 재질만 다르다. */
-body{--a:#ff7f2e;--ashade:#c4540f;--b:#2f8dff;--bshade:#155fbd;--bad:#ef4452;--go:#22b573;--goshade:#12804e}
+body{--a:#ff7f2e;--ashade:#c4540f;--b:#2f8dff;--bshade:#155fbd;--bad:#ef4452;--go:#22b573;--goshade:#12804e;--mine:#16935c;--tv:#5a3fc0;--tva:#9a7bff;--tvb:#5b45b8}
 
 /* 1. 맑은 아파트: 밝고 따뜻한 동네, 은색 스테인리스 문 */
 body[data-theme=day]{--text:#3b2a3f;--sub:#7a6880;--line:#e3d9e6;--strong:#d9481c;--title:#3b2a3f;--titleshade:#fff;--accent:#ffc928;--footc:#fff;
