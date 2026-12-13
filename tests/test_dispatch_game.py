@@ -85,6 +85,18 @@ class TestFlow(GameCase):
         self.go("start", "b")
         self.assertEqual(self.game.state, "level")
 
+    def test_back_button(self):
+        for name in ("back", "hint"):             # 힌트 버튼은 실제 부품용
+            self.go("start", "b", "b", name)
+            self.assertEqual((self.game.state, self.game.page, self.game.level), ("guide", 0, 1))
+            self.go("b", "a", "home")
+        self.go("start", "start", "back", "back")
+        self.assertEqual(self.game.state, "title")
+        self.go("start", "b", "start", "hint")
+        self.assertEqual(self.game.state, "ready")
+        self.go("back")
+        self.assertEqual(self.game.state, "level")
+
     def test_pause_stops_everything(self):
         self.start()
         while self.game.match.call is None:

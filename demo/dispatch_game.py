@@ -33,7 +33,7 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/app.js": ("app.js", "text/javascript; charset=utf-8"),
          "/fonts/Jua-Regular.ttf": ("fonts/Jua-Regular.ttf", "font/ttf")}
 THEMES = ("day", "hotel", "neon")
-PRESSES = ("a", "b", "start", "hint", "home")
+PRESSES = ("a", "b", "start", "hint", "back", "home")
 TICK_S = 1 / 30.0
 BROWSERS = ("chromium-browser", "chromium", "google-chrome", "chrome", "msedge")
 WINDOWS_BROWSERS = (r"C:\Program Files\Google\Chrome\Application\chrome.exe",

@@ -1,7 +1,7 @@
 """화면 흐름과 입력 처리 (화면 그리기 없음). 화면에는 snapshot()의 값만 전달한다.
 
 title -> guide -> level -> ready -> count -> play -> result
-입력 이름: a, b, start, hint, home (키보드, 터치, 버튼 공통). 게임 중 start와 home은 일시정지다.
+입력 이름: a, b, start, hint, back, home (키보드, 터치, 버튼 공통). 게임 중 start와 home은 일시정지다.
 """
 from __future__ import annotations
 
@@ -85,11 +85,16 @@ class Game:
             elif name == "start":
                 self.tested = {"a": False, "b": False}
                 self.go("ready")
+            elif name in ("back", "hint"):     # 실제 버튼에는 뒤로가기가 없어 힌트 버튼도 받는다
+                self.page = 0
+                self.go("guide")
         elif self.state == "ready":
             if name in ("a", "b"):
                 self.tested[name] = True
             elif name == "start":
                 self.start(again=False)
+            elif name == "back":
+                self.go("level")
         elif self.state == "play":
             if name in ("a", "b"):
                 self.match.choose(0 if name == "a" else 1)
@@ -104,8 +109,8 @@ class Game:
                 self.go("title")
 
     def _press_guide(self, name):
-        """A 이전, 준비 다음, B 건너뛰기."""
-        page = self.page + {"a": -1, "start": 1}.get(name, 0)
+        """A나 뒤로 이전, 준비 다음, B 건너뛰기."""
+        page = self.page + {"a": -1, "back": -1, "start": 1}.get(name, 0)
         if name == "b" or page == PAGES:
             self.go("level")
         elif page < 0:

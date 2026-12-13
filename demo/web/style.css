@@ -82,6 +82,9 @@ h1 span{color:var(--accent)}
 .k.a{background:var(--a)}.k.b{background:var(--b)}
 
 kbd{display:inline-block;margin-left:10px;padding:3px 10px 1px;border-radius:9px;background:#fff;color:#3b2a3f;font:inherit;font-size:18px;line-height:24px;vertical-align:3px;box-shadow:0 0 0 2px #3b2a3f,0 4px 0 #3b2a3f}
+/* 뒤로가기 (왼쪽 위) */
+.back{position:absolute;left:20px;top:20px;height:54px;padding:0 20px 0 18px;border-radius:27px;background:var(--panel);color:var(--text);font-size:24px;line-height:56px;box-shadow:0 5px 0 rgba(0,0,0,.25);z-index:2}
+.back i{display:inline-block;width:12px;height:12px;margin-right:10px;border-left:5px solid;border-bottom:5px solid;transform:rotate(45deg);vertical-align:2px}.back:active{transform:translateY(5px);box-shadow:none}
 
 /* 게임 방법 */
 .page{position:absolute;left:52px;right:52px;top:92px;height:414px;display:none}

@@ -25,6 +25,7 @@ python3 -m demo.dispatch_game --kiosk --gpio          # 버튼과 LED까지
 python3 -m demo.dispatch_game --kiosk --theme hotel   # 화면 버전: day, hotel, neon
 ```
 종료: 첫 화면에서 Esc. 게임 중 Esc는 멈춤이고, 한 번 더 누르면 첫 화면으로 간다.
+난이도 화면에서 설명을 다시 보려면 왼쪽 위 "게임 방법"이나 H(힌트 버튼)를 누른다.
 
 ## 4. 조작
 | 동작 | 키보드 | 터치 | 버튼 (BCM / 보드 핀) |

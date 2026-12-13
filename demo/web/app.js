@@ -46,7 +46,7 @@ const SOUND = {
 };
 
 // ---------------------------------------------------------------- 입력. e.code를 쓰므로 한글 입력 상태에서도 동작한다
-const KEYS = {KeyA: 'a', ArrowLeft: 'a', KeyB: 'b', ArrowRight: 'b', Space: 'start', Enter: 'start', KeyH: 'hint', Escape: 'home'};
+const KEYS = {KeyA: 'a', ArrowLeft: 'a', KeyB: 'b', ArrowRight: 'b', Space: 'start', Enter: 'start', KeyH: 'hint', Backspace: 'back', Escape: 'home'};
 function press(name) {
   SOUND.press();
   fetch('/press/' + name, {method: 'POST', headers: {'Content-Type': 'application/json'}}).catch(() => {});
