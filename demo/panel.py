@@ -1,7 +1,8 @@
 """AI 배차기: 버튼과 센서 값을 받아 학생 AI가 어느 차를 보낼지 바로 판단한다 (대결이 아니라 장치 시연).
 
-장면마다 차의 위치와 손님은 고정이고, A에 탄 인원만 바꿀 수 있다. 인원이 바뀔 때마다 AI를 다시 돌린다.
+장면마다 차의 위치와 손님, B에 탄 인원은 고정이고, A에 탄 인원만 바꿀 수 있다. 인원이 바뀔 때마다 AI를 다시 돌린다.
 장면은 인원에 따라 판단이 바뀌는 것을 보여주려고 골랐다. 대부분의 상황에서는 인원만으로 판단이 바뀌지 않는다.
+4~7번 장면은 무작위 장면 2500개 중 판단이 한 번만 바뀌는 것에서 설명하기 쉬운 것을 골랐다 (시연용, 성능 근거 아님).
 """
 from __future__ import annotations
 
@@ -12,10 +13,14 @@ from lmsim import config as C
 from lmsim.observation import CarObs, Observation
 from lmsim.policies import Nearest
 
-# (이름, A의 층, A 손님이 내릴 층, B의 층, 손님이 부르는 층, 방향)
-SCENES = (("A가 내려오는 길", 10, 3, 2, 9, -1),
-          ("A가 올라가는 길", 5, 9, 1, 7, 1),
-          ("A가 가깝지만 반대로 가는 중", 6, 1, 9, 7, 1))
+# (이름, A의 층, A 손님이 내릴 층, B의 층, B 손님이 내릴 층, B에 탄 인원, 손님이 부르는 층, 방향)
+SCENES = (("A가 내려오는 길", 10, 3, 2, 2, 0, 9, -1),
+          ("A가 올라가는 길", 5, 9, 1, 1, 0, 7, 1),
+          ("A가 가깝지만 반대로 가는 중", 6, 1, 9, 9, 0, 7, 1),
+          ("둘 다 꼭대기에서 내려오는 중", 10, 6, 10, 2, 4, 8, -1),
+          ("B가 6명 태우고 올라오는 중", 10, 5, 2, 5, 6, 8, -1),
+          ("A는 바로 위, B는 아래에서", 10, 9, 1, 4, 2, 8, -1),
+          ("B가 어차피 그 층에 서는 중", 5, 4, 6, 3, 6, 3, -1))
 START_LOAD = 2
 REFRESH_S = 0.25     # 계산 시간을 계속 보여주려고 판단을 되풀이하는 간격
 NET_S = 1.0          # 인터넷 연결을 확인하는 간격
@@ -44,16 +49,17 @@ def online():
 
 def observation(scene, load):
     """장면을 AI가 받는 입력으로 바꾼다. A에 손님이 있으면 내릴 층으로 움직이는 중이고, 없으면 서 있다."""
-    _, floor_a, to, floor_b, floor, direction = scene
+    _, floor_a, to_a, floor_b, to_b, load_b, floor, direction = scene
     now = 600.0
-    if load:
-        d = 1 if to > floor_a else -1
-        a = CarObs(0, floor_a, d, "MOVING", load, C.CAPACITY, frozenset((to,)), frozenset(), 0,
-                   floor_a + d, now + C.SEG_TIME)
-    else:
-        a = CarObs(0, floor_a, 0, "IDLE", 0, C.CAPACITY, frozenset(), frozenset(), 0, None, None)
-    b = CarObs(1, floor_b, 0, "IDLE", 0, C.CAPACITY, frozenset(), frozenset(), 0, None, None)
-    return Observation(now, (a, b), ((floor, direction, now, -1),), (floor, direction), "general", load, 300.0)
+
+    def car(i, at, to, n):
+        if n:
+            d = 1 if to > at else -1
+            return CarObs(i, at, d, "MOVING", n, C.CAPACITY, frozenset((to,)), frozenset(), 0, at + d, now + C.SEG_TIME)
+        return CarObs(i, at, 0, "IDLE", 0, C.CAPACITY, frozenset(), frozenset(), 0, None, None)
+
+    return Observation(now, (car(0, floor_a, to_a, load), car(1, floor_b, to_b, load_b)), ((floor, direction, now, -1),),
+                       (floor, direction), "general", load + load_b, 300.0)
 
 
 class Panel:
@@ -122,7 +128,7 @@ class Panel:
             self.think()
 
     def _travel(self):
-        _, floor_a, _, floor_b, floor, _ = SCENES[self.scene]
+        _, floor_a, _, floor_b, _, _, floor, _ = SCENES[self.scene]
         return FLOOR_S * abs((floor_b if self.sent else floor_a) - floor)
 
     @property
@@ -130,11 +136,14 @@ class Panel:
         return self.sent is not None and self.t >= self._travel()
 
     def snapshot(self):
-        name, floor_a, to, floor_b, floor, direction = SCENES[self.scene]
-        cars = [{"pos": float(floor_a), "door": 0.0, "dir": 0 if not self.load else 1 if to > floor_a else -1,
-                 "exits": [[to, self.load]] if self.load else [],
-                 "riders": [{"pid": i + 1 + i // 7, "mood": 0} for i in range(self.load)]},
-                {"pos": float(floor_b), "door": 0.0, "dir": 0, "exits": [], "riders": []}]
+        name, floor_a, to_a, floor_b, to_b, load_b, floor, direction = SCENES[self.scene]
+
+        def car(at, to, n, first):
+            return {"pos": float(at), "door": 0.0, "dir": 0 if not n else 1 if to > at else -1,
+                    "exits": [[to, n]] if n else [],
+                    "riders": [{"pid": first + i + i // 7, "mood": 0} for i in range(n)]}
+
+        cars = [car(floor_a, to_a, self.load, 1), car(floor_b, to_b, load_b, 11)]
         waiting = [{"pid": 0, "floor": floor, "dir": direction, "car": self.car if self.sent is None else self.sent,
                     "mood": 0}]
         if self.sent is not None:

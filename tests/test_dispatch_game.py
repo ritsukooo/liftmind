@@ -237,8 +237,9 @@ class TestPanel(GameCase):
         from demo.ai import load_ai
         from demo.panel import SCENES, observation
         ai = load_ai()
-        picks = [[ai.assign(observation(scene, n)) for n in (1, 8)] for scene in SCENES]
-        self.assertEqual(picks, [[0, 1], [0, 1], [1, 1]])
+        picks = ["".join("AB"[ai.assign(observation(scene, n))] for n in range(9)) for scene in SCENES]
+        self.assertEqual(picks, ["AAAAAABBB", "AAAAAAAAB", "ABBBBBBBB", "AAAAAAABB", "AAAAAABBB", "AAAAAAABB",
+                                 "AAABBBBBB"])
 
 
 class TestPlaces(GameCase):
