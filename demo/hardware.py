@@ -111,6 +111,8 @@ class Hardware:
             self.buttons[name] = button
         # 키보드가 없을 때 첫 화면으로 돌아가는 방법
         self.buttons["start"].when_held = lambda: self.events.put("leave")
+        # 힌트 버튼이 없을 때 배차기의 다른 상황 (게임에서는 무시한다)
+        self.buttons["b"].when_held = lambda: self.events.put("b_hold")
 
     def _open_leds(self, gz):
         self.leds = [gz.LED(pin) for pin in LED_PINS]

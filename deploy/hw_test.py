@@ -13,7 +13,8 @@ sys.path.insert(0, HERE if os.path.isdir(os.path.join(HERE, "demo")) else os.pat
 
 from demo.hardware import Hardware  # noqa: E402
 
-NAMES = {"a": "버튼 A", "b": "버튼 B", "start": "준비(조이스틱 누르기)", "hint": "힌트 버튼", "leave": "준비 길게 누름"}
+NAMES = {"a": "버튼 A", "b": "버튼 B", "start": "준비(조이스틱 누르기)", "hint": "힌트 버튼", "leave": "준비 길게 누름",
+         "b_hold": "B 길게 누름"}
 SENSED = {"person": "초음파: 사람이 왔다!", "rider": "빛 센서: 한 명 지나갔다!"}
 FLOORS = {"floor": 9, "dir": -1, "load": 2, "capacity": 8, "car": 0, "sent": None, "arrived": False}
 

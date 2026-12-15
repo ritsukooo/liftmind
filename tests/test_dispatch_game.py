@@ -205,6 +205,15 @@ class TestPanel(GameCase):
         self.go("back")
         self.assertEqual(self.game.state, "title")
 
+    def test_holding_b_changes_the_scene_only_on_the_panel(self):
+        self.go("b")
+        self.go("b_hold")
+        self.assertEqual((self.game.state, self.game.panel.scene, self.game.panel.load), ("panel", 1, 2))
+        self.go("leave")
+        self.start()
+        self.go("b_hold")                         # 게임에서는 아무 일도 하지 않는다
+        self.assertEqual((self.game.state, self.game.paused), ("play", False))
+
     def test_sensors_work_only_on_the_panel(self):
         self.go("b")
         self.game.sense("rider")

@@ -74,6 +74,10 @@ class Game:
             if self.state != "title":
                 self.go("title")
             return
+        if name == "b_hold":
+            if self.state == "panel":
+                self.panel.press("hint")
+            return
         if self.lock > 0:
             return
         if self.paused:

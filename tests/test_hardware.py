@@ -169,7 +169,8 @@ class TestHardware(unittest.TestCase):
         for button in hw.buttons.values():
             button.when_pressed()
         hw.buttons["start"].when_held()
-        self.assertEqual(hw.pressed(), ["a", "b", "start", "hint", "leave"])
+        hw.buttons["b"].when_held()
+        self.assertEqual(hw.pressed(), ["a", "b", "start", "hint", "leave", "b_hold"])
         self.assertEqual(hw.pressed(), [])
         hw.show([True, False], PANEL)
         self.assertEqual([led.lit for led in hw.leds], [True, False])
