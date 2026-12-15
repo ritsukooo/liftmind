@@ -6,9 +6,12 @@ Pi 설정(I2C 켜기)이나 추가 설치 없이 쓰려고, GPIO 두 개로 I2C 
 from __future__ import annotations
 
 import threading
+import time
 
 W, H = 128, 64
 ADDRESSES = (0x3C, 0x3D)
+HALF_S = 2e-6       # 신호 한 칸을 유지하는 시간. 규격은 400kHz 이하인데 Pi 4는 쉬지 않으면 더 빠르다
+TRIES = 5           # 이만큼 연달아 실패해야 선이 빠진 것으로 본다
 RETRY_S = 3.0      # 다시 찾거나 전체를 새로 그리는 간격
 # 페이지 주소 방식이라 SH1106 화면에서도 나온다 (옆으로 2칸 밀리므로 가장자리는 비워 둔다)
 INIT = (0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x02, 0xA1, 0xC8, 0xDA, 0x12,
@@ -87,7 +90,12 @@ class Bus:
         gpio.setup(scl, gpio.OUT, initial=1)
 
     def write(self, address, data):
-        out, sda, scl = self.io.output, self.sda, self.scl
+        sda, scl = self.sda, self.scl
+
+        def out(pin, value):
+            self.io.output(pin, value)
+            self.hold()
+
         out(sda, 1); out(scl, 1); out(sda, 0); out(scl, 0)          # 시작
         try:
             for byte in (address << 1,) + tuple(data):
@@ -103,6 +111,12 @@ class Bus:
         finally:
             out(sda, 0); out(scl, 1); out(sda, 1)                   # 끝
 
+    @staticmethod
+    def hold():
+        end = time.perf_counter() + HALF_S
+        while time.perf_counter() < end:
+            pass
+
     def close(self):
         self.io.cleanup((self.sda, self.scl))
 
@@ -112,7 +126,7 @@ class Oled:
         self.bus = bus or Bus(sda, scl)
         self.address, self.sent = None, {}
         self.wanted = ("idle",)
-        self.wake, self.pause, self.stopping = threading.Event(), threading.Event(), False
+        self.wake, self.stopping = threading.Event(), False
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
 
@@ -133,18 +147,28 @@ class Oled:
             self.address = self._find()
             again = True
         if again:
-            self.bus.write(self.address, (0x00,) + INIT)
+            self._send((0x00,) + INIT)
             self.sent = {}
         for i, page in enumerate(draw(self.wanted)):
             if page != self.sent.get(i):
-                self.bus.write(self.address, (0x00, 0xB0 + i, 0x00, 0x10))
-                self.bus.write(self.address, (0x40,) + tuple(page))
+                self._send((0x00, 0xB0 + i, 0x00, 0x10), (0x40,) + tuple(page))
                 self.sent[i] = page
         if again:
-            self.bus.write(self.address, (0x00, 0xAF))      # 첫 그림을 다 보낸 뒤 켠다
+            self._send((0x00, 0xAF))                        # 첫 그림을 다 보낸 뒤 켠다
+
+    def _send(self, *messages):
+        """잡음으로 한 번 실패하면 처음부터 다시 보낸다 (줄 위치와 그림은 한 묶음이라 같이 보낸다)."""
+        for left in range(TRIES - 1, -1, -1):
+            try:
+                for message in messages:
+                    self.bus.write(self.address, message)
+                return
+            except OSError:
+                if not left:
+                    raise
 
     def _find(self):
-        for address in ADDRESSES:
+        for address in ADDRESSES * TRIES:
             try:
                 self.bus.write(address, (0x00, 0xE3))       # 아무 일도 안 하는 명령
                 return address
@@ -159,13 +183,12 @@ class Oled:
                 self.refresh(again=not changed)
             except OSError:
                 self.address = None
-                self.pause.wait(RETRY_S)
             changed = self.wake.wait(RETRY_S)
             self.wake.clear()
 
     def close(self):
         self.stopping = True
-        self.wake.set(); self.pause.set()
+        self.wake.set()
         self.thread.join(5.0)
         try:
             if self.address is not None:

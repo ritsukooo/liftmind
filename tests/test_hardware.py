@@ -77,6 +77,7 @@ class FakeScreen:
         self.ram = [bytearray(128) for _ in range(8)]
         self.page = self.col = 0
         self.on, self.ack, self.bits, self.message = False, False, None, []
+        self.noise = self.asked = 0              # noise: 응답을 이만큼에 한 번 놓친다
 
     def setwarnings(self, on):
         pass
@@ -93,6 +94,9 @@ class FakeScreen:
                 self.output(pin, initial)
 
     def input(self, pin):
+        self.asked += 1
+        if self.noise and self.asked % self.noise == 0:
+            return 1
         return 0 if self.ack and self.plugged else 1
 
     def cleanup(self, pins):
@@ -250,9 +254,25 @@ class TestOled(unittest.TestCase):
         oled.show(PANEL)
         self.wait(lambda: not oled.connected)
         gpio.ram, gpio.plugged = [bytearray(128) for _ in range(8)], True
-        oled.pause.set()                                # 다시 찾는 간격을 기다리지 않는다
-        oled.wake.set()
+        oled.wake.set()                                 # 다시 찾는 간격을 기다리지 않는다
         self.wait(lambda: [bytes(p) for p in gpio.ram] == draw(view(PANEL)))
+
+    def test_noise_does_not_look_like_a_loose_wire(self):
+        gpio, oled = self.screen(0x3C)
+        self.wait(lambda: gpio.on)
+        gpio.noise = 400                                # 한 화면(약 1100바이트)에 두세 번 실패한다
+        seen = []
+        for _ in range(10):
+            for shown in (PANEL, {"state": "title"}):
+                oled.show(shown)
+                self.wait(lambda: seen.append(oled.connected) or [bytes(p) for p in gpio.ram] == draw(view(shown)))
+        self.assertTrue(all(seen))
+
+    def test_signal_is_not_faster_than_the_screen_allows(self):
+        gpio = FakeScreen()
+        start = time.perf_counter()
+        Bus(2, 3, gpio).write(0x3C, [0x40] + [0] * 128)
+        self.assertGreater(time.perf_counter() - start, 130 * 9 * 2.5e-6)
 
     def test_every_view_fits(self):
         for floor in range(1, 11):
