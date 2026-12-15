@@ -30,3 +30,7 @@ results/mlp/data_*.jsonl
 # 배차 게임 최고 기록 (기기별 로컬 파일)
 demo/best.json
 bench_report.json
+
+# 발표 대본과 PPT (발표자 노트에 대본 포함): 공개하지 않음, 로컬에만 둔다
+docs/presentation_script.md
+docs/presentation/liftmind_presentation.pptx
